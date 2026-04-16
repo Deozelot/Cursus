@@ -4,10 +4,11 @@ import type { Edge } from '@xyflow/react';
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 
-export const NODE_WIDTH = 210;
-export const NODE_HEIGHT = 95;
+export const NODE_WIDTH = 220;
+export const NODE_HEIGHT = 120;
 export const COL_WIDTH = 270;   // horizontal gap between semester columns
-export const ROW_HEIGHT = 115;  // vertical gap between node rows
+export const ROW_HEIGHT = 145;  // vertical gap between node rows
+export const LANE_HEIGHT = 3500;
 const HEADER_Y = 70;            // top margin reserved for semester header labels
 
 // ── Graph traversal helpers ───────────────────────────────────────────────────
@@ -139,6 +140,7 @@ export function buildGraph(
   markMode: boolean,
   plannedSemesterMap: Map<string, number> | null,
   showPlan: boolean,
+  hideTaken: boolean,
   onSelect: (id: string) => void,
 ): { nodes: CourseFlowNode[]; edges: Edge[] } {
   const positions = computePositions(courses, {
@@ -151,6 +153,7 @@ export function buildGraph(
 
   const nodes: CourseFlowNode[] = courses
     .filter((c) => !hiddenAreas.has(c.area))
+    .filter((c) => !hideTaken || !takenIds.has(c.id))
     .map((course) => {
       const pos = positions.get(course.id) ?? { x: 0, y: 0 };
       const taken = takenIds.has(course.id);
@@ -187,7 +190,7 @@ export function buildGraph(
           onSelect,
         },
         style: { width: NODE_WIDTH, height: NODE_HEIGHT },
-        draggable: true,
+        draggable: false,
       };
     });
 

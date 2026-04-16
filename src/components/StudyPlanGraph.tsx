@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ReactFlow,
   Background,
@@ -14,14 +14,23 @@ import type { Node, Edge, NodeTypes } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import CourseNode from './CourseNode';
-import { buildGraph, COL_WIDTH } from '../utils/graph';
+import { buildGraph, COL_WIDTH, LANE_HEIGHT } from '../utils/graph';
 import { courses as allCourses } from '../data/courses';
 import type { AreaType, CourseNodeData } from '../types';
 import { AREA_META } from '../types';
 import type { ScheduledSemester } from '../utils/scheduler';
 import { buildPlannedSemesterMap } from '../utils/scheduler';
 
-const nodeTypes: NodeTypes = { course: CourseNode as NodeTypes[string] };
+// ── Lane background node ──────────────────────────────────────────────────────
+
+const LaneNode = memo(() => (
+  <div style={{ width: '100%', height: '100%', pointerEvents: 'none' }} />
+));
+
+const nodeTypes: NodeTypes = {
+  course: CourseNode as NodeTypes[string],
+  lane: LaneNode as NodeTypes[string],
+};
 
 // ── Semester header node builders ─────────────────────────────────────────────
 
@@ -89,7 +98,6 @@ function buildHeaderNodes(
     return headers;
   }
 
-  // Default: original study-plan semesters
   return Array.from({ length: 8 }, (_, i) =>
     makeHeaderNode(
       `header-orig-${i + 1}`,
@@ -97,6 +105,53 @@ function buildHeaderNodes(
       `Semestre ${i + 1}`,
       `${ORIG_SEMESTER_CREDITS[i]} cr`,
     ),
+  );
+}
+
+// ── Lane background node builders ─────────────────────────────────────────────
+
+function makeLaneNode(id: string, colX: number, index: number): Node {
+  return {
+    id,
+    type: 'lane',
+    position: { x: colX + 2, y: -20 },
+    data: {},
+    style: {
+      width: COL_WIDTH - 4,
+      height: LANE_HEIGHT,
+      background:
+        index % 2 === 0
+          ? 'rgba(255,255,255,0.025)'
+          : 'rgba(255,255,255,0.04)',
+      border: '1px solid rgba(255,255,255,0.06)',
+      borderRadius: 8,
+      pointerEvents: 'none',
+    },
+    selectable: false,
+    draggable: false,
+    zIndex: -1,
+  };
+}
+
+function buildLaneNodes(
+  plan: ScheduledSemester[] | null,
+  takenCount: number,
+  hideTaken: boolean,
+): Node[] {
+  if (plan) {
+    const lanes: Node[] = [];
+    // Only add Tomadas lane when taken courses are visible
+    if (takenCount > 0 && !hideTaken) {
+      lanes.push(makeLaneNode('lane-tomadas', -COL_WIDTH, 0));
+    }
+    for (const s of plan) {
+      lanes.push(makeLaneNode(`lane-plan-${s.semester}`, (s.semester - 1) * COL_WIDTH, s.semester));
+    }
+    return lanes;
+  }
+
+  return Array.from({ length: 8 }, (_, i) =>
+    makeLaneNode(`lane-orig-${i + 1}`, i * COL_WIDTH, i),
   );
 }
 
@@ -109,6 +164,7 @@ interface GraphProps {
   hiddenAreas: Set<AreaType>;
   takenIds: Set<string>;
   markMode: boolean;
+  hideTaken: boolean;
   plan: ScheduledSemester[] | null;
   onSelectCourse: (id: string | null) => void;
 }
@@ -120,6 +176,7 @@ function GraphInner({
   hiddenAreas,
   takenIds,
   markMode,
+  hideTaken,
   plan,
   onSelectCourse,
 }: GraphProps) {
@@ -151,10 +208,11 @@ function GraphInner({
         markMode,
         plannedSemesterMap,
         showPlan,
+        hideTaken,
         handleSelect,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedId, ancestors, descendants, hiddenAreas, takenIds, markMode, plannedSemesterMap, showPlan, handleSelect],
+    [selectedId, ancestors, descendants, hiddenAreas, takenIds, markMode, plannedSemesterMap, showPlan, hideTaken, handleSelect],
   );
 
   const headerNodes = useMemo(
@@ -162,24 +220,27 @@ function GraphInner({
     [plan, takenIds.size],
   );
 
+  const laneNodes = useMemo(
+    () => buildLaneNodes(plan, takenIds.size, hideTaken),
+    [plan, takenIds.size, hideTaken],
+  );
+
   const allNodes = useMemo(
-    () => [...headerNodes, ...(courseNodes as Node[])],
-    [headerNodes, courseNodes],
+    () => [...laneNodes, ...headerNodes, ...(courseNodes as Node[])],
+    [laneNodes, headerNodes, courseNodes],
   );
 
   const [nodes, setNodes, onNodesChange] = useNodesState(allNodes);
   const [edgeState, setEdges, onEdgesChange] = useEdgesState<Edge>(courseEdges);
 
-  // Sync nodes/edges when derived state changes
   useEffect(() => {
-    setNodes([...headerNodes, ...(courseNodes as Node[])]);
-  }, [courseNodes, headerNodes, setNodes]);
+    setNodes([...laneNodes, ...headerNodes, ...(courseNodes as Node[])]);
+  }, [courseNodes, headerNodes, laneNodes, setNodes]);
 
   useEffect(() => {
     setEdges(courseEdges);
   }, [courseEdges, setEdges]);
 
-  // Fit view when plan mode is toggled on/off
   useEffect(() => {
     if (showPlan !== prevShowPlan.current) {
       prevShowPlan.current = showPlan;
@@ -187,7 +248,6 @@ function GraphInner({
     }
   }, [showPlan, fitView]);
 
-  // Initial fit-view
   const refCallback = useCallback(
     (el: HTMLDivElement | null) => {
       if (el && !initialized.current) {
@@ -220,6 +280,7 @@ function GraphInner({
         />
         <MiniMap
           nodeColor={(node) => {
+            if (node.id.startsWith('lane-')) return 'transparent';
             if (node.id.startsWith('header-')) return '#1e293b';
             const d = node.data as Partial<CourseNodeData>;
             if (d.course) {
