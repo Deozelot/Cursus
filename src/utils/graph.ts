@@ -8,8 +8,10 @@ export const NODE_WIDTH = 220;
 export const NODE_HEIGHT = 120;
 export const COL_WIDTH = 270;   // horizontal gap between semester columns
 export const ROW_HEIGHT = 145;  // vertical gap between node rows
-export const LANE_HEIGHT = 3500;
 export const HEADER_Y = 70;     // top margin reserved for semester header labels
+
+// Horizontal offset to center a node inside its lane (lane width = COL_WIDTH - 4)
+export const NODE_X_OFFSET = Math.floor((COL_WIDTH - 4 - NODE_WIDTH) / 2) + 2; // = 25
 
 // ── Graph traversal helpers ───────────────────────────────────────────────────
 
@@ -115,10 +117,10 @@ export function computePositions(
       return diff !== 0 ? diff : a.id.localeCompare(b.id);
     });
 
-    const x = semester === 0 ? -COL_WIDTH : (semester - 1) * COL_WIDTH;
+    const colX = semester === 0 ? -COL_WIDTH : (semester - 1) * COL_WIDTH;
 
     sorted.forEach((course, idx) => {
-      positions.set(course.id, { x, y: HEADER_Y + idx * ROW_HEIGHT });
+      positions.set(course.id, { x: colX + NODE_X_OFFSET, y: HEADER_Y + idx * ROW_HEIGHT });
     });
   });
 

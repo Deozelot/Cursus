@@ -14,7 +14,7 @@ import type { Node, Edge, NodeTypes } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import CourseNode from './CourseNode';
-import { buildGraph, COL_WIDTH, LANE_HEIGHT, NODE_WIDTH, NODE_HEIGHT, ROW_HEIGHT, HEADER_Y } from '../utils/graph';
+import { buildGraph, COL_WIDTH, NODE_WIDTH, NODE_HEIGHT, ROW_HEIGHT, HEADER_Y } from '../utils/graph';
 import { courses as allCourses } from '../data/courses';
 import type { AreaType, CourseNodeData } from '../types';
 import { AREA_META } from '../types';
@@ -35,6 +35,9 @@ const nodeTypes: NodeTypes = {
 // ── Semester header node builders ─────────────────────────────────────────────
 
 const ORIG_SEMESTER_CREDITS = [15, 18, 18, 18, 17, 18, 16, 14];
+const HEADER_WIDTH = 190;
+// Centers the header inside its lane (lane = col_x+2 … col_x+COL_WIDTH-2)
+const HEADER_X_OFFSET = Math.floor((COL_WIDTH - 4 - HEADER_WIDTH) / 2) + 2; // = 40
 
 function makeHeaderNode(
   id: string,
@@ -46,7 +49,7 @@ function makeHeaderNode(
   return {
     id,
     type: 'default',
-    position: { x: x - 10, y: 4 },
+    position: { x: x + HEADER_X_OFFSET, y: 4 },
     data: { label: `${label}\n${sub}` },
     style: {
       background: clickable ? '#1e3347' : '#1e293b',
@@ -116,7 +119,12 @@ function buildHeaderNodes(
 
 // ── Lane background node builders ─────────────────────────────────────────────
 
-function makeLaneNode(id: string, colX: number, index: number): Node {
+const LANE_BOTTOM_PAD = 60;
+function laneHeight(courseCount: number) {
+  return HEADER_Y + courseCount * ROW_HEIGHT + NODE_HEIGHT + LANE_BOTTOM_PAD;
+}
+
+function makeLaneNode(id: string, colX: number, index: number, height: number): Node {
   return {
     id,
     type: 'lane',
@@ -124,7 +132,7 @@ function makeLaneNode(id: string, colX: number, index: number): Node {
     data: {},
     style: {
       width: COL_WIDTH - 4,
-      height: LANE_HEIGHT,
+      height,
       background:
         index % 2 === 0
           ? 'rgba(255,255,255,0.025)'
@@ -146,19 +154,30 @@ function buildLaneNodes(
 ): Node[] {
   if (plan) {
     const lanes: Node[] = [];
-    // Only add Tomadas lane when taken courses are visible
     if (takenCount > 0 && !hideTaken) {
-      lanes.push(makeLaneNode('lane-tomadas', -COL_WIDTH, 0));
+      lanes.push(makeLaneNode('lane-tomadas', -COL_WIDTH, 0, laneHeight(takenCount)));
     }
     for (const s of plan) {
-      lanes.push(makeLaneNode(`lane-plan-${s.semester}`, (s.semester - 1) * COL_WIDTH, s.semester));
+      lanes.push(makeLaneNode(
+        `lane-plan-${s.semester}`,
+        (s.semester - 1) * COL_WIDTH,
+        s.semester,
+        laneHeight(s.courses.length),
+      ));
     }
     return lanes;
   }
 
-  return Array.from({ length: 8 }, (_, i) =>
-    makeLaneNode(`lane-orig-${i + 1}`, i * COL_WIDTH, i),
-  );
+  // Normal mode: count courses per semester from the full catalogue
+  const countBySem = allCourses.reduce((m, c) => {
+    m.set(c.semester, (m.get(c.semester) ?? 0) + 1);
+    return m;
+  }, new Map<number, number>());
+
+  return Array.from({ length: 8 }, (_, i) => {
+    const sem = i + 1;
+    return makeLaneNode(`lane-orig-${sem}`, i * COL_WIDTH, i, laneHeight(countBySem.get(sem) ?? 0));
+  });
 }
 
 // ── Graph inner component ─────────────────────────────────────────────────────
