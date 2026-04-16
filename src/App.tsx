@@ -99,6 +99,34 @@ export default function App() {
     });
   }, [selectedId, takenIds]);
 
+  const handleHeaderSemesterClick = useCallback(
+    (headerId: string) => {
+      if (!markMode) return;
+      let semCourses: typeof allCourses;
+      if (headerId.startsWith('header-orig-')) {
+        const sem = parseInt(headerId.replace('header-orig-', ''));
+        semCourses = allCourses.filter((c) => c.semester === sem);
+      } else if (headerId.startsWith('header-plan-')) {
+        const planSem = parseInt(headerId.replace('header-plan-', ''));
+        const semesterEntry = plan?.find((s) => s.semester === planSem);
+        semCourses = semesterEntry ? semesterEntry.courses : [];
+      } else {
+        return;
+      }
+      setTakenIds((prev) => {
+        const next = new Set(prev);
+        const allTaken = semCourses.every((c) => next.has(c.id));
+        for (const c of semCourses) {
+          if (allTaken) next.delete(c.id);
+          else next.add(c.id);
+        }
+        return next;
+      });
+      setPlan(null);
+    },
+    [markMode, plan],
+  );
+
   // ── Plan summary stats ─────────────────────────────────────────────────────
   const planStats = useMemo(() => {
     if (!plan) return null;
@@ -404,6 +432,7 @@ export default function App() {
             hideTaken={hideTaken}
             plan={plan}
             onSelectCourse={handleSelectCourse}
+            onHeaderSemesterClick={handleHeaderSemesterClick}
           />
         </main>
 

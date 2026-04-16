@@ -363,7 +363,7 @@ export const courses: Course[] = [
     credits: 2,
     area: 'datos',
     semester: 7,
-    prerequisites: [],
+    prerequisites: ['ISIS-2011'],
     isElective: true,
   },
   {
@@ -373,7 +373,7 @@ export const courses: Course[] = [
     credits: 2,
     area: 'datos',
     semester: 7,
-    prerequisites: [],
+    prerequisites: ['ISIS-2011'],
     isElective: true,
   },
   {
@@ -444,7 +444,7 @@ export const courses: Course[] = [
     credits: 2,
     area: 'datos',
     semester: 8,
-    prerequisites: [],
+    prerequisites: ['ISIS-2011'],
     isElective: true,
   },
   {
@@ -454,7 +454,7 @@ export const courses: Course[] = [
     credits: 2,
     area: 'datos',
     semester: 8,
-    prerequisites: [],
+    prerequisites: ['ISIS-2011'],
     isElective: true,
   },
   {
@@ -464,7 +464,7 @@ export const courses: Course[] = [
     credits: 2,
     area: 'ia',
     semester: 8,
-    prerequisites: [],
+    prerequisites: ['ISIS-2011'],
     isElective: true,
   },
   {
@@ -474,7 +474,7 @@ export const courses: Course[] = [
     credits: 2,
     area: 'ia',
     semester: 8,
-    prerequisites: [],
+    prerequisites: ['ISIS-2011'],
     isElective: true,
   },
   {

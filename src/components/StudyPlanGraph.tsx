@@ -41,6 +41,7 @@ function makeHeaderNode(
   x: number,
   label: string,
   sub: string,
+  clickable = false,
 ): Node {
   return {
     id,
@@ -48,14 +49,15 @@ function makeHeaderNode(
     position: { x: x - 10, y: 4 },
     data: { label: `${label}\n${sub}` },
     style: {
-      background: '#1e293b',
-      border: '1px solid #334155',
+      background: clickable ? '#1e3347' : '#1e293b',
+      border: clickable ? '1px solid #fbbf2466' : '1px solid #334155',
       borderRadius: 6,
-      color: '#94a3b8',
+      color: clickable ? '#fbbf24' : '#94a3b8',
       fontSize: 11,
       fontWeight: 600,
       padding: '4px 10px',
-      pointerEvents: 'none',
+      pointerEvents: clickable ? 'auto' : 'none',
+      cursor: clickable ? 'pointer' : 'default',
       width: 190,
       textAlign: 'center',
       whiteSpace: 'pre-wrap',
@@ -69,6 +71,7 @@ function makeHeaderNode(
 function buildHeaderNodes(
   plan: ScheduledSemester[] | null,
   takenCount: number,
+  markMode: boolean,
 ): Node[] {
   if (plan) {
     const headers: Node[] = [];
@@ -80,6 +83,7 @@ function buildHeaderNodes(
           -COL_WIDTH,
           '✓ Tomadas',
           `${takenCount} materia${takenCount > 1 ? 's' : ''}`,
+          false, // Tomadas header is never clickable
         ),
       );
     }
@@ -91,6 +95,7 @@ function buildHeaderNodes(
           (s.semester - 1) * COL_WIDTH,
           `Semestre ${s.semester}`,
           `${s.totalCredits} cr · ${s.courses.length} mat.`,
+          markMode,
         ),
       );
     }
@@ -104,6 +109,7 @@ function buildHeaderNodes(
       i * COL_WIDTH,
       `Semestre ${i + 1}`,
       `${ORIG_SEMESTER_CREDITS[i]} cr`,
+      markMode,
     ),
   );
 }
@@ -167,6 +173,7 @@ interface GraphProps {
   hideTaken: boolean;
   plan: ScheduledSemester[] | null;
   onSelectCourse: (id: string | null) => void;
+  onHeaderSemesterClick: (headerId: string) => void;
 }
 
 function GraphInner({
@@ -179,6 +186,7 @@ function GraphInner({
   hideTaken,
   plan,
   onSelectCourse,
+  onHeaderSemesterClick,
 }: GraphProps) {
   const { fitView } = useReactFlow();
   const initialized = useRef(false);
@@ -216,8 +224,17 @@ function GraphInner({
   );
 
   const headerNodes = useMemo(
-    () => buildHeaderNodes(plan, takenIds.size),
-    [plan, takenIds.size],
+    () => buildHeaderNodes(plan, takenIds.size, markMode),
+    [plan, takenIds.size, markMode],
+  );
+
+  const handleNodeClick = useCallback(
+    (_: unknown, node: Node) => {
+      if (markMode && node.id.startsWith('header-') && node.id !== 'header-tomadas') {
+        onHeaderSemesterClick(node.id);
+      }
+    },
+    [markMode, onHeaderSemesterClick],
   );
 
   const laneNodes = useMemo(
@@ -288,6 +305,7 @@ function GraphInner({
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onPaneClick={() => onSelectCourse(null)}
+        onNodeClick={handleNodeClick}
         fitView
         fitViewOptions={{ padding: 0.06 }}
         translateExtent={translateExtent}
