@@ -119,9 +119,10 @@ function buildHeaderNodes(
 
 // ── Lane background node builders ─────────────────────────────────────────────
 
-const LANE_BOTTOM_PAD = 60;
+const LANE_BOTTOM_PAD = 40;
 function laneHeight(courseCount: number) {
-  return HEADER_Y + courseCount * ROW_HEIGHT + NODE_HEIGHT + LANE_BOTTOM_PAD;
+  if (courseCount === 0) return HEADER_Y + LANE_BOTTOM_PAD;
+  return HEADER_Y + (courseCount - 1) * ROW_HEIGHT + NODE_HEIGHT + LANE_BOTTOM_PAD;
 }
 
 function makeLaneNode(id: string, colX: number, index: number, height: number): Node {
@@ -325,6 +326,7 @@ function GraphInner({
         onEdgesChange={onEdgesChange}
         onPaneClick={() => onSelectCourse(null)}
         onNodeClick={handleNodeClick}
+        nodesConnectable={false}
         fitView
         fitViewOptions={{ padding: 0.06 }}
         translateExtent={translateExtent}
