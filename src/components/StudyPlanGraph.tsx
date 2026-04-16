@@ -6,6 +6,7 @@ import {
   MiniMap,
   useNodesState,
   useEdgesState,
+  useNodesInitialized,
   BackgroundVariant,
   ReactFlowProvider,
   useReactFlow,
@@ -119,9 +120,10 @@ function buildHeaderNodes(
 
 // ── Lane background node builders ─────────────────────────────────────────────
 
-const LANE_BOTTOM_PAD = 60;
+const LANE_BOTTOM_PAD = 40;
 function laneHeight(courseCount: number) {
-  return HEADER_Y + courseCount * ROW_HEIGHT + NODE_HEIGHT + LANE_BOTTOM_PAD;
+  if (courseCount === 0) return HEADER_Y + LANE_BOTTOM_PAD;
+  return HEADER_Y + (courseCount - 1) * ROW_HEIGHT + NODE_HEIGHT + LANE_BOTTOM_PAD;
 }
 
 function makeLaneNode(id: string, colX: number, index: number, height: number): Node {
@@ -208,7 +210,8 @@ function GraphInner({
   onHeaderSemesterClick,
 }: GraphProps) {
   const { fitView } = useReactFlow();
-  const initialized = useRef(false);
+  const nodesInitialized = useNodesInitialized();
+  const initialFitDone = useRef(false);
   const prevShowPlan = useRef(false);
 
   const handleSelect = useCallback(
@@ -298,6 +301,15 @@ function GraphInner({
     setEdges(courseEdges);
   }, [courseEdges, setEdges]);
 
+  // Fit the full workspace once nodes are measured on first load
+  useEffect(() => {
+    if (nodesInitialized && !initialFitDone.current) {
+      initialFitDone.current = true;
+      fitView({ padding: 0.06, duration: 400 });
+    }
+  }, [nodesInitialized, fitView]);
+
+  // Re-fit when plan mode is toggled
   useEffect(() => {
     if (showPlan !== prevShowPlan.current) {
       prevShowPlan.current = showPlan;
@@ -305,18 +317,8 @@ function GraphInner({
     }
   }, [showPlan, fitView]);
 
-  const refCallback = useCallback(
-    (el: HTMLDivElement | null) => {
-      if (el && !initialized.current) {
-        initialized.current = true;
-        setTimeout(() => fitView({ padding: 0.06, duration: 400 }), 150);
-      }
-    },
-    [fitView],
-  );
-
   return (
-    <div ref={refCallback} style={{ width: '100%', height: '100%' }}>
+    <div style={{ width: '100%', height: '100%' }}>
       <ReactFlow
         nodes={nodes}
         edges={edgeState}
@@ -325,8 +327,7 @@ function GraphInner({
         onEdgesChange={onEdgesChange}
         onPaneClick={() => onSelectCourse(null)}
         onNodeClick={handleNodeClick}
-        fitView
-        fitViewOptions={{ padding: 0.06 }}
+        nodesConnectable={false}
         translateExtent={translateExtent}
         minZoom={0.1}
         maxZoom={2}

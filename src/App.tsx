@@ -222,14 +222,27 @@ export default function App() {
           </HeaderBtn>
 
           {takenIds.size > 0 && (
-            <HeaderBtn
+            <div
               onClick={toggleHideTaken}
-              active={hideTaken}
-              color="#94a3b8"
               title={hideTaken ? 'Mostrar materias tomadas en el grafo' : 'Ocultar materias tomadas del grafo'}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexShrink: 0, userSelect: 'none' }}
             >
-              {hideTaken ? '👁 Mostrar tomadas' : '🙈 Ocultar tomadas'}
-            </HeaderBtn>
+              <div style={{
+                width: 30, height: 17, borderRadius: 9, position: 'relative',
+                background: hideTaken ? '#94a3b8' : '#334155',
+                border: '1px solid #475569',
+                transition: 'background 0.2s',
+                flexShrink: 0,
+              }}>
+                <div style={{
+                  width: 13, height: 13, borderRadius: '50%', background: '#fff',
+                  position: 'absolute', top: 1,
+                  left: hideTaken ? 15 : 1,
+                  transition: 'left 0.2s',
+                }} />
+              </div>
+              <span style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' }}>Ocultar tomadas</span>
+            </div>
           )}
 
           {/* Max credits input + generate plan */}
