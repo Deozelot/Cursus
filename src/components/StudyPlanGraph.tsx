@@ -6,6 +6,7 @@ import {
   MiniMap,
   useNodesState,
   useEdgesState,
+  useNodesInitialized,
   BackgroundVariant,
   ReactFlowProvider,
   useReactFlow,
@@ -209,7 +210,8 @@ function GraphInner({
   onHeaderSemesterClick,
 }: GraphProps) {
   const { fitView } = useReactFlow();
-  const initialized = useRef(false);
+  const nodesInitialized = useNodesInitialized();
+  const initialFitDone = useRef(false);
   const prevShowPlan = useRef(false);
 
   const handleSelect = useCallback(
@@ -299,6 +301,15 @@ function GraphInner({
     setEdges(courseEdges);
   }, [courseEdges, setEdges]);
 
+  // Fit the full workspace once nodes are measured on first load
+  useEffect(() => {
+    if (nodesInitialized && !initialFitDone.current) {
+      initialFitDone.current = true;
+      fitView({ padding: 0.06, duration: 400 });
+    }
+  }, [nodesInitialized, fitView]);
+
+  // Re-fit when plan mode is toggled
   useEffect(() => {
     if (showPlan !== prevShowPlan.current) {
       prevShowPlan.current = showPlan;
@@ -306,18 +317,8 @@ function GraphInner({
     }
   }, [showPlan, fitView]);
 
-  const refCallback = useCallback(
-    (el: HTMLDivElement | null) => {
-      if (el && !initialized.current) {
-        initialized.current = true;
-        setTimeout(() => fitView({ padding: 0.06, duration: 400 }), 150);
-      }
-    },
-    [fitView],
-  );
-
   return (
-    <div ref={refCallback} style={{ width: '100%', height: '100%' }}>
+    <div style={{ width: '100%', height: '100%' }}>
       <ReactFlow
         nodes={nodes}
         edges={edgeState}
@@ -327,8 +328,6 @@ function GraphInner({
         onPaneClick={() => onSelectCourse(null)}
         onNodeClick={handleNodeClick}
         nodesConnectable={false}
-        fitView
-        fitViewOptions={{ padding: 0.06 }}
         translateExtent={translateExtent}
         minZoom={0.1}
         maxZoom={2}
