@@ -14,7 +14,7 @@ import type { Node, Edge, NodeTypes } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import CourseNode from './CourseNode';
-import { buildGraph, COL_WIDTH, LANE_HEIGHT } from '../utils/graph';
+import { buildGraph, COL_WIDTH, LANE_HEIGHT, NODE_WIDTH, NODE_HEIGHT, ROW_HEIGHT, HEADER_Y } from '../utils/graph';
 import { courses as allCourses } from '../data/courses';
 import type { AreaType, CourseNodeData } from '../types';
 import { AREA_META } from '../types';
@@ -41,6 +41,7 @@ function makeHeaderNode(
   x: number,
   label: string,
   sub: string,
+  clickable = false,
 ): Node {
   return {
     id,
@@ -48,14 +49,15 @@ function makeHeaderNode(
     position: { x: x - 10, y: 4 },
     data: { label: `${label}\n${sub}` },
     style: {
-      background: '#1e293b',
-      border: '1px solid #334155',
+      background: clickable ? '#1e3347' : '#1e293b',
+      border: clickable ? '1px solid #fbbf2466' : '1px solid #334155',
       borderRadius: 6,
-      color: '#94a3b8',
+      color: clickable ? '#fbbf24' : '#94a3b8',
       fontSize: 11,
       fontWeight: 600,
       padding: '4px 10px',
-      pointerEvents: 'none',
+      pointerEvents: clickable ? 'auto' : 'none',
+      cursor: clickable ? 'pointer' : 'default',
       width: 190,
       textAlign: 'center',
       whiteSpace: 'pre-wrap',
@@ -69,6 +71,7 @@ function makeHeaderNode(
 function buildHeaderNodes(
   plan: ScheduledSemester[] | null,
   takenCount: number,
+  markMode: boolean,
 ): Node[] {
   if (plan) {
     const headers: Node[] = [];
@@ -80,6 +83,7 @@ function buildHeaderNodes(
           -COL_WIDTH,
           '✓ Tomadas',
           `${takenCount} materia${takenCount > 1 ? 's' : ''}`,
+          false, // Tomadas header is never clickable
         ),
       );
     }
@@ -91,6 +95,7 @@ function buildHeaderNodes(
           (s.semester - 1) * COL_WIDTH,
           `Semestre ${s.semester}`,
           `${s.totalCredits} cr · ${s.courses.length} mat.`,
+          markMode,
         ),
       );
     }
@@ -104,6 +109,7 @@ function buildHeaderNodes(
       i * COL_WIDTH,
       `Semestre ${i + 1}`,
       `${ORIG_SEMESTER_CREDITS[i]} cr`,
+      markMode,
     ),
   );
 }
@@ -167,6 +173,7 @@ interface GraphProps {
   hideTaken: boolean;
   plan: ScheduledSemester[] | null;
   onSelectCourse: (id: string | null) => void;
+  onHeaderSemesterClick: (headerId: string) => void;
 }
 
 function GraphInner({
@@ -179,6 +186,7 @@ function GraphInner({
   hideTaken,
   plan,
   onSelectCourse,
+  onHeaderSemesterClick,
 }: GraphProps) {
   const { fitView } = useReactFlow();
   const initialized = useRef(false);
@@ -216,8 +224,17 @@ function GraphInner({
   );
 
   const headerNodes = useMemo(
-    () => buildHeaderNodes(plan, takenIds.size),
-    [plan, takenIds.size],
+    () => buildHeaderNodes(plan, takenIds.size, markMode),
+    [plan, takenIds.size, markMode],
+  );
+
+  const handleNodeClick = useCallback(
+    (_: unknown, node: Node) => {
+      if (markMode && node.id.startsWith('header-') && node.id !== 'header-tomadas') {
+        onHeaderSemesterClick(node.id);
+      }
+    },
+    [markMode, onHeaderSemesterClick],
   );
 
   const laneNodes = useMemo(
@@ -229,6 +246,27 @@ function GraphInner({
     () => [...laneNodes, ...headerNodes, ...(courseNodes as Node[])],
     [laneNodes, headerNodes, courseNodes],
   );
+
+  const translateExtent = useMemo((): [[number, number], [number, number]] => {
+    const pad = 80;
+    const hasTomadas = plan !== null && takenIds.size > 0 && !hideTaken;
+    const xMin = (hasTomadas ? -COL_WIDTH : 0) - pad;
+    const numSemCols = plan ? plan.length : 8;
+    const xMax = (numSemCols - 1) * COL_WIDTH + NODE_WIDTH + pad;
+    // compute y based on actual max courses per column
+    const maxPerCol = plan
+      ? Math.max(...plan.map((s) => s.courses.length), hasTomadas ? takenIds.size : 0)
+      : Math.max(
+          ...Array.from(
+            allCourses.reduce((m, c) => {
+              m.set(c.semester, (m.get(c.semester) ?? 0) + 1);
+              return m;
+            }, new Map<number, number>()).values(),
+          ),
+        );
+    const yMax = HEADER_Y + maxPerCol * ROW_HEIGHT + NODE_HEIGHT + pad;
+    return [[xMin, -pad], [xMax, yMax]];
+  }, [plan, takenIds.size, hideTaken]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(allNodes);
   const [edgeState, setEdges, onEdgesChange] = useEdgesState<Edge>(courseEdges);
@@ -267,9 +305,11 @@ function GraphInner({
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onPaneClick={() => onSelectCourse(null)}
+        onNodeClick={handleNodeClick}
         fitView
         fitViewOptions={{ padding: 0.06 }}
-        minZoom={0.04}
+        translateExtent={translateExtent}
+        minZoom={0.1}
         maxZoom={2}
         defaultEdgeOptions={{ type: 'smoothstep' }}
         proOptions={{ hideAttribution: true }}
