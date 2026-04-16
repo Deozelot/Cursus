@@ -16,6 +16,8 @@ export default function App() {
   const [markMode, setMarkMode] = useState(false);
   const [takenIds, setTakenIds] = useState<Set<string>>(new Set());
   const [plan, setPlan] = useState<ScheduledSemester[] | null>(null);
+  const [hideTaken, setHideTaken] = useState(false);
+  const [maxCredits, setMaxCredits] = useState(20);
 
   // ── Derived ────────────────────────────────────────────────────────────────
   const selectedCourse = useMemo(
@@ -76,18 +78,26 @@ export default function App() {
   }, []);
 
   const handleGeneratePlan = useCallback(() => {
-    const generated = generatePlan(allCourses, takenIds, 20);
+    const generated = generatePlan(allCourses, takenIds, maxCredits);
     setPlan(generated);
     setMarkMode(false);
     setSelectedId(null);
-  }, [takenIds]);
+  }, [takenIds, maxCredits]);
 
   const handleReset = useCallback(() => {
     setTakenIds(new Set());
     setPlan(null);
     setMarkMode(false);
     setSelectedId(null);
+    setHideTaken(false);
   }, []);
+
+  const toggleHideTaken = useCallback(() => {
+    setHideTaken((v) => {
+      if (!v && selectedId && takenIds.has(selectedId)) setSelectedId(null);
+      return !v;
+    });
+  }, [selectedId, takenIds]);
 
   // ── Plan summary stats ─────────────────────────────────────────────────────
   const planStats = useMemo(() => {
@@ -136,7 +146,7 @@ export default function App() {
           <h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>
             Cursus
           </h1>
-          <p style={{ margin: '1px 0 0', fontSize: 10, color: '#64748b' }}>
+          <p style={{ margin: '1px 0 0', fontSize: 12, color: '#64748b' }}>
             Ing. de Sistemas y Computación · Uniandes · 2026-20
           </p>
         </div>
@@ -167,7 +177,7 @@ export default function App() {
         )}
 
         {/* Action buttons */}
-        <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <HeaderBtn
             onClick={toggleMarkMode}
             active={markMode}
@@ -183,12 +193,47 @@ export default function App() {
             ✓ {markMode ? 'Salir de modo marcar' : `Marcar tomadas${takenIds.size > 0 ? ` (${takenIds.size})` : ''}`}
           </HeaderBtn>
 
+          {takenIds.size > 0 && (
+            <HeaderBtn
+              onClick={toggleHideTaken}
+              active={hideTaken}
+              color="#94a3b8"
+              title={hideTaken ? 'Mostrar materias tomadas en el grafo' : 'Ocultar materias tomadas del grafo'}
+            >
+              {hideTaken ? '👁 Mostrar tomadas' : '🙈 Ocultar tomadas'}
+            </HeaderBtn>
+          )}
+
+          {/* Max credits input + generate plan */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+            <span style={{ fontSize: 11, color: '#64748b', whiteSpace: 'nowrap' }}>Máx cr/sem:</span>
+            <input
+              type="number"
+              value={maxCredits}
+              min={1}
+              max={99}
+              onChange={(e) => setMaxCredits(Math.min(99, Math.max(1, parseInt(e.target.value) || 1)))}
+              style={{
+                width: 46,
+                background: '#0f172a',
+                border: '1px solid #334155',
+                borderRadius: 5,
+                color: '#e2e8f0',
+                fontSize: 12,
+                fontWeight: 600,
+                padding: '4px 6px',
+                textAlign: 'center',
+                outline: 'none',
+              }}
+            />
+          </div>
+
           <HeaderBtn
             onClick={handleGeneratePlan}
             active={false}
             color="#34d399"
             disabled={false}
-            title="Genera el horario óptimo para las materias restantes"
+            title={`Genera el horario óptimo (máx ${maxCredits} cr/semestre)`}
           >
             📅 Generar plan
           </HeaderBtn>
@@ -356,6 +401,7 @@ export default function App() {
             hiddenAreas={hiddenAreas}
             takenIds={takenIds}
             markMode={markMode}
+            hideTaken={hideTaken}
             plan={plan}
             onSelectCourse={handleSelectCourse}
           />
@@ -424,7 +470,7 @@ function SectionTitle({ children, color = '#64748b' }: { children: React.ReactNo
     <p
       style={{
         margin: '0 0 6px',
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: 700,
         textTransform: 'uppercase',
         letterSpacing: '0.08em',
@@ -439,8 +485,8 @@ function SectionTitle({ children, color = '#64748b' }: { children: React.ReactNo
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
-      <span style={{ fontSize: 11, color: '#64748b' }}>{label}</span>
-      <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>{value}</span>
+      <span style={{ fontSize: 12, color: '#64748b' }}>{label}</span>
+      <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>{value}</span>
     </div>
   );
 }
