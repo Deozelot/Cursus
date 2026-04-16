@@ -145,7 +145,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         <div
           style={{
             color: taken ? '#bbf7d0' : meta.text,
-            fontSize: 13,
+            fontSize: 15,
             fontWeight: 500,
             lineHeight: 1.35,
             padding: '0 8px 5px',
@@ -156,7 +156,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
           }}
         >
           {taken && (
-            <span style={{ marginRight: 4, fontSize: 13 }}>✓</span>
+            <span style={{ marginRight: 4, fontSize: 15 }}>✓</span>
           )}
           <span>{course.name}</span>
         </div>
