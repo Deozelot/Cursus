@@ -5,9 +5,9 @@ import type { Edge } from '@xyflow/react';
 // ── Layout constants ──────────────────────────────────────────────────────────
 
 export const NODE_WIDTH = 220;
-export const NODE_HEIGHT = 120;
+export const NODE_HEIGHT = 135;
 export const COL_WIDTH = 270;   // horizontal gap between semester columns
-export const ROW_HEIGHT = 145;  // vertical gap between node rows
+export const ROW_HEIGHT = 160;  // vertical gap between node rows
 export const HEADER_Y = 70;     // top margin reserved for semester header labels
 
 // Horizontal offset to center a node inside its lane (lane width = COL_WIDTH - 4)
