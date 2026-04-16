@@ -1,3 +1,5 @@
+import type { Node } from '@xyflow/react';
+
 export type AreaType =
   | 'proyectos'
   | 'ciencias'
@@ -23,17 +25,21 @@ export interface Course {
 
 export type HighlightState = 'prereq' | 'dependent' | 'selected' | null;
 
-// The data payload stored inside a React Flow node
+// The data payload stored inside each React Flow course node
 export interface CourseNodeData extends Record<string, unknown> {
   course: Course;
   highlight: HighlightState;
   dimmed: boolean;
+  taken: boolean;          // student has already completed this course
+  markMode: boolean;       // global flag: clicks toggle taken instead of highlighting
+  plannedSemester: number | null; // semester assigned by the scheduler (null = no plan)
   onSelect: (id: string) => void;
 }
 
-// Full React Flow node type for course nodes (used with NodeProps<T>)
-import type { Node } from '@xyflow/react';
+// Full React Flow node type (used with NodeProps<T>)
 export type CourseFlowNode = Node<CourseNodeData, 'course'>;
+
+// ── Area metadata ─────────────────────────────────────────────────────────────
 
 export const AREA_META: Record<
   AreaType,

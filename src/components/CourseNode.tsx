@@ -4,29 +4,60 @@ import type { NodeProps } from '@xyflow/react';
 import { AREA_META } from '../types';
 import type { CourseFlowNode } from '../types';
 
+// Palette of 12 distinct colours for planned-semester badges (cycles if > 12 semesters)
+const PLAN_SEM_COLORS = [
+  '#2563eb', '#7c3aed', '#db2777', '#dc2626',
+  '#d97706', '#16a34a', '#0891b2', '#7c3aed',
+  '#4f46e5', '#0d9488', '#b45309', '#6d28d9',
+];
+
+function planSemColor(n: number) {
+  return PLAN_SEM_COLORS[(n - 1) % PLAN_SEM_COLORS.length];
+}
+
 function CourseNode({ data }: NodeProps<CourseFlowNode>) {
-  const { course, highlight, dimmed, onSelect } = data;
+  const { course, highlight, dimmed, taken, markMode, plannedSemester, onSelect } = data;
   const meta = AREA_META[course.area];
 
-  // Determine visual state
+  // ── Visual state resolution ────────────────────────────────────────────────
   let bg = meta.bg;
-  let border = meta.border;
-  let ringStyle = '';
-  let opacity = dimmed ? 0.3 : 1;
+  let borderStyle = `1.5px solid ${meta.border}`;
+  let boxShadow = '0 1px 4px rgba(0,0,0,0.35)';
+  let opacity = dimmed ? 0.28 : 1;
 
-  if (highlight === 'selected') {
-    ringStyle = '0 0 0 3px #fbbf24, 0 0 16px 4px #fbbf2466';
-    opacity = 1;
+  if (taken) {
+    bg = '#14532d';
+    borderStyle = '2px solid #16a34a';
+    boxShadow = '0 0 0 1px #16a34a55';
+    opacity = 0.9;
+  } else if (highlight === 'selected') {
+    boxShadow = '0 0 0 3px #fbbf24, 0 0 18px 4px #fbbf2455';
   } else if (highlight === 'prereq') {
-    ringStyle = '0 0 0 2.5px #60a5fa, 0 0 10px 2px #60a5fa55';
-    opacity = 1;
-    bg = meta.bg;
+    boxShadow = '0 0 0 2.5px #60a5fa, 0 0 10px 2px #60a5fa55';
   } else if (highlight === 'dependent') {
-    ringStyle = '0 0 0 2.5px #f87171, 0 0 10px 2px #f8717155';
-    opacity = 1;
+    boxShadow = '0 0 0 2.5px #f87171, 0 0 10px 2px #f8717155';
   }
 
-  const boxShadow = ringStyle || (highlight === null && !dimmed ? '0 1px 4px rgba(0,0,0,0.35)' : 'none');
+  if (course.isElective && !taken) {
+    borderStyle = '1.5px dashed #ffffffaa';
+  }
+
+  // In mark-mode, show a subtle ring on hover via cursor change (handled via CSS)
+  const cursor = markMode ? 'crosshair' : 'pointer';
+
+  // Top-right badge: planned semester > taken check > credit count
+  let badgeText: string;
+  let badgeBg: string;
+  if (taken) {
+    badgeText = '✓';
+    badgeBg = '#16a34a';
+  } else if (plannedSemester !== null) {
+    badgeText = `S${plannedSemester}`;
+    badgeBg = planSemColor(plannedSemester);
+  } else {
+    badgeText = `${course.credits}cr`;
+    badgeBg = 'rgba(255,255,255,0.2)';
+  }
 
   return (
     <>
@@ -42,24 +73,34 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
           width: '100%',
           height: '100%',
           background: bg,
-          border: `1.5px solid ${border}`,
+          border: borderStyle,
           borderRadius: 7,
-          cursor: 'pointer',
+          cursor,
           boxShadow,
           opacity,
-          transition: 'opacity 0.2s, box-shadow 0.2s',
+          transition: 'opacity 0.18s, box-shadow 0.18s',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           overflow: 'hidden',
           userSelect: 'none',
-          // Dashed border for elective courses
-          ...(course.isElective
-            ? { borderStyle: 'dashed', borderColor: '#ffffffaa', borderWidth: 1.5 }
-            : {}),
+          position: 'relative',
         }}
       >
-        {/* Header row: code + credits */}
+        {/* Mark-mode hover ring indicator */}
+        {markMode && !taken && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 6,
+              border: '2px dashed rgba(255,255,255,0.25)',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+
+        {/* ── Header row: code + badge ── */}
         <div
           style={{
             display: 'flex',
@@ -70,21 +111,21 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         >
           <span
             style={{
-              color: meta.text,
+              color: taken ? '#86efac' : meta.text,
               fontSize: 10,
               fontWeight: 700,
               letterSpacing: '0.02em',
               lineHeight: 1.2,
-              opacity: 0.95,
               fontFamily: 'monospace',
+              opacity: 0.95,
             }}
           >
             {course.code}
           </span>
           <span
             style={{
-              background: 'rgba(255,255,255,0.22)',
-              color: meta.text,
+              background: badgeBg,
+              color: '#fff',
               fontSize: 10,
               fontWeight: 700,
               borderRadius: 4,
@@ -92,42 +133,52 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
               lineHeight: 1.4,
               marginLeft: 4,
               flexShrink: 0,
+              minWidth: 26,
+              textAlign: 'center',
             }}
           >
-            {course.credits}cr
+            {badgeText}
           </span>
         </div>
 
-        {/* Course name */}
+        {/* ── Course name ── */}
         <div
           style={{
-            color: meta.text,
+            color: taken ? '#bbf7d0' : meta.text,
             fontSize: 10.5,
             fontWeight: 500,
             lineHeight: 1.35,
-            padding: '0 7px 5px',
+            padding: '0 7px 4px',
             flexGrow: 1,
             display: 'flex',
             alignItems: 'center',
+            opacity: taken ? 0.85 : 0.92,
           }}
         >
-          <span style={{ opacity: 0.92 }}>{course.name}</span>
+          {taken && (
+            <span style={{ marginRight: 4, fontSize: 11 }}>✓</span>
+          )}
+          <span>{course.name}</span>
         </div>
 
-        {/* Footer: elective label or prereq count */}
+        {/* ── Footer ── */}
         <div
           style={{
-            background: 'rgba(0,0,0,0.25)',
+            background: taken ? 'rgba(22,163,74,0.3)' : 'rgba(0,0,0,0.25)',
             padding: '2px 7px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <span style={{ color: '#ffffffbb', fontSize: 9, lineHeight: 1 }}>
-            {course.isElective ? 'electiva' : `sem. ${course.semester}`}
+          <span style={{ color: taken ? '#86efac' : '#ffffffbb', fontSize: 9, lineHeight: 1 }}>
+            {taken
+              ? 'tomada'
+              : course.isElective
+              ? 'electiva'
+              : `sem. ${course.semester}`}
           </span>
-          {course.prerequisites.length > 0 && (
+          {!taken && course.prerequisites.length > 0 && (
             <span style={{ color: '#ffffffbb', fontSize: 9 }}>
               {course.prerequisites.length} prereq
               {course.prerequisites.length > 1 ? 's' : ''}

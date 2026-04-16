@@ -2,31 +2,64 @@ import { useState, useCallback, useMemo } from 'react';
 import StudyPlanGraph from './components/StudyPlanGraph';
 import { courses as allCourses } from './data/courses';
 import { getAncestors, getDescendants } from './utils/graph';
+import { generatePlan } from './utils/scheduler';
+import type { ScheduledSemester } from './utils/scheduler';
 import { AREA_META, AREA_ORDER } from './types';
 import type { AreaType, Course } from './types';
 
 export default function App() {
+  // ── Core UI state ──────────────────────────────────────────────────────────
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hiddenAreas, setHiddenAreas] = useState<Set<AreaType>>(new Set());
 
+  // ── Taken-courses + plan state ─────────────────────────────────────────────
+  const [markMode, setMarkMode] = useState(false);
+  const [takenIds, setTakenIds] = useState<Set<string>>(new Set());
+  const [plan, setPlan] = useState<ScheduledSemester[] | null>(null);
+
+  // ── Derived ────────────────────────────────────────────────────────────────
   const selectedCourse = useMemo(
-    () => allCourses.find((c) => c.id === selectedId) ?? null,
-    [selectedId],
+    () => (!markMode ? (allCourses.find((c) => c.id === selectedId) ?? null) : null),
+    [selectedId, markMode],
   );
 
   const ancestors = useMemo(
-    () => (selectedId ? getAncestors(selectedId, allCourses) : new Set<string>()),
-    [selectedId],
+    () => (selectedId && !markMode ? getAncestors(selectedId, allCourses) : new Set<string>()),
+    [selectedId, markMode],
   );
 
   const descendants = useMemo(
-    () => (selectedId ? getDescendants(selectedId, allCourses) : new Set<string>()),
-    [selectedId],
+    () =>
+      selectedId && !markMode ? getDescendants(selectedId, allCourses) : new Set<string>(),
+    [selectedId, markMode],
   );
 
-  const handleSelectCourse = useCallback((id: string | null) => {
-    setSelectedId(id);
-  }, []);
+  const courseMap = useMemo(() => new Map(allCourses.map((c) => [c.id, c])), []);
+
+  // ── Event handlers ─────────────────────────────────────────────────────────
+
+  /** Called by every node click — behaviour depends on current mode. */
+  const handleSelectCourse = useCallback(
+    (id: string | null) => {
+      if (id === null) {
+        setSelectedId(null);
+        return;
+      }
+      if (markMode) {
+        // Toggle taken; invalidate stale plan
+        setTakenIds((prev) => {
+          const next = new Set(prev);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        });
+        setPlan(null);
+      } else {
+        setSelectedId((prev) => (prev === id ? null : id));
+      }
+    },
+    [markMode],
+  );
 
   const toggleArea = useCallback((area: AreaType) => {
     setHiddenAreas((prev) => {
@@ -37,8 +70,42 @@ export default function App() {
     });
   }, []);
 
-  const courseMap = useMemo(() => new Map(allCourses.map((c) => [c.id, c])), []);
+  const toggleMarkMode = useCallback(() => {
+    setMarkMode((v) => !v);
+    setSelectedId(null); // clear highlighting when switching modes
+  }, []);
 
+  const handleGeneratePlan = useCallback(() => {
+    const generated = generatePlan(allCourses, takenIds, 20);
+    setPlan(generated);
+    setMarkMode(false);
+    setSelectedId(null);
+  }, [takenIds]);
+
+  const handleReset = useCallback(() => {
+    setTakenIds(new Set());
+    setPlan(null);
+    setMarkMode(false);
+    setSelectedId(null);
+  }, []);
+
+  // ── Plan summary stats ─────────────────────────────────────────────────────
+  const planStats = useMemo(() => {
+    if (!plan) return null;
+    const totalCr = plan.reduce((s, sem) => s + sem.totalCredits, 0);
+    const remaining = allCourses.filter((c) => !takenIds.has(c.id)).length;
+    return { semesters: plan.length, totalCr, remaining };
+  }, [plan, takenIds]);
+
+  const takenStats = useMemo(() => {
+    const taken = allCourses.filter((c) => takenIds.has(c.id));
+    return {
+      count: taken.length,
+      credits: taken.reduce((s, c) => s + c.credits, 0),
+    };
+  }, [takenIds]);
+
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div
       style={{
@@ -51,50 +118,99 @@ export default function App() {
         color: '#e2e8f0',
       }}
     >
-      {/* ── Top header ───────────────────────────────────────────────── */}
+      {/* ── Top header ─────────────────────────────────────────────────────── */}
       <header
         style={{
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '10px 20px',
+          padding: '8px 16px',
           background: '#1e293b',
           borderBottom: '1px solid #334155',
           flexShrink: 0,
-          gap: 16,
+          gap: 12,
           flexWrap: 'wrap',
         }}
       >
-        <div>
-          <h1
-            style={{
-              margin: 0,
-              fontSize: 16,
-              fontWeight: 700,
-              color: '#f1f5f9',
-              lineHeight: 1.2,
-            }}
-          >
+        {/* Title */}
+        <div style={{ flexShrink: 0 }}>
+          <h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>
             Visualizador Plan de Estudio
           </h1>
-          <p style={{ margin: '2px 0 0', fontSize: 11, color: '#64748b' }}>
-            Ingeniería de Sistemas y Computación · Universidad de los Andes · 2026-20
+          <p style={{ margin: '1px 0 0', fontSize: 10, color: '#64748b' }}>
+            Ing. de Sistemas y Computación · Uniandes · 2026-20
           </p>
         </div>
 
-        {/* Hint */}
-        <p style={{ margin: 0, fontSize: 11, color: '#64748b', flexShrink: 0 }}>
-          Haz clic en un nodo para ver sus prerrequisitos
-          <span style={{ color: '#60a5fa' }}> (azul)</span> y dependientes
-          <span style={{ color: '#f87171' }}> (rojo)</span>
-        </p>
+        <div style={{ flex: 1 }} />
+
+        {/* Hint (shown only when no special mode active) */}
+        {!markMode && !plan && (
+          <p style={{ margin: 0, fontSize: 11, color: '#64748b', flexShrink: 0 }}>
+            Clic en nodo → muestra{' '}
+            <span style={{ color: '#60a5fa' }}>prereqs</span> /{' '}
+            <span style={{ color: '#f87171' }}>dependientes</span>
+          </p>
+        )}
+
+        {/* Mark-mode hint */}
+        {markMode && (
+          <p style={{ margin: 0, fontSize: 11, color: '#fbbf24', flexShrink: 0 }}>
+            ✎ Haz clic en los cursos que ya tomaste
+          </p>
+        )}
+
+        {/* Plan hint */}
+        {plan && (
+          <p style={{ margin: 0, fontSize: 11, color: '#34d399', flexShrink: 0 }}>
+            ✓ Plan generado — {planStats!.semesters} sem · {planStats!.totalCr} cr restantes
+          </p>
+        )}
+
+        {/* Action buttons */}
+        <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap' }}>
+          <HeaderBtn
+            onClick={toggleMarkMode}
+            active={markMode}
+            color="#fbbf24"
+            title={
+              markMode
+                ? `Marcando tomadas (${takenIds.size})`
+                : takenIds.size > 0
+                ? `Tomadas: ${takenIds.size} (clic para editar)`
+                : 'Marcar materias tomadas'
+            }
+          >
+            ✓ {markMode ? 'Salir de modo marcar' : `Marcar tomadas${takenIds.size > 0 ? ` (${takenIds.size})` : ''}`}
+          </HeaderBtn>
+
+          <HeaderBtn
+            onClick={handleGeneratePlan}
+            active={false}
+            color="#34d399"
+            disabled={false}
+            title="Genera el horario óptimo para las materias restantes"
+          >
+            📅 Generar plan
+          </HeaderBtn>
+
+          {(takenIds.size > 0 || plan) && (
+            <HeaderBtn
+              onClick={handleReset}
+              active={false}
+              color="#f87171"
+              title="Limpiar todas las selecciones y el plan"
+            >
+              ✕ Reiniciar
+            </HeaderBtn>
+          )}
+        </div>
       </header>
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        {/* ── Left sidebar ─────────────────────────────────────────────── */}
+        {/* ── Left sidebar ───────────────────────────────────────────────────── */}
         <aside
           style={{
-            width: 220,
+            width: 230,
             background: '#1e293b',
             borderRight: '1px solid #334155',
             display: 'flex',
@@ -103,25 +219,9 @@ export default function App() {
             flexShrink: 0,
           }}
         >
-          {/* Legend / filter */}
-          <div
-            style={{
-              padding: '12px 12px 8px',
-              borderBottom: '1px solid #334155',
-            }}
-          >
-            <p
-              style={{
-                margin: '0 0 8px',
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                color: '#94a3b8',
-              }}
-            >
-              Áreas — clic para filtrar
-            </p>
+          {/* Area filter / legend */}
+          <div style={{ padding: '10px 12px 8px', borderBottom: '1px solid #334155' }}>
+            <SectionTitle>Áreas — clic para filtrar</SectionTitle>
             {AREA_ORDER.map((area) => {
               const meta = AREA_META[area];
               const hidden = hiddenAreas.has(area);
@@ -138,7 +238,7 @@ export default function App() {
                     border: 'none',
                     cursor: 'pointer',
                     padding: '3px 0',
-                    opacity: hidden ? 0.35 : 1,
+                    opacity: hidden ? 0.3 : 1,
                     transition: 'opacity 0.15s',
                   }}
                 >
@@ -152,14 +252,7 @@ export default function App() {
                       border: `1px solid ${meta.border}`,
                     }}
                   />
-                  <span
-                    style={{
-                      fontSize: 11,
-                      color: '#cbd5e1',
-                      textAlign: 'left',
-                      lineHeight: 1.3,
-                    }}
-                  >
+                  <span style={{ fontSize: 11, color: '#cbd5e1', textAlign: 'left', lineHeight: 1.3 }}>
                     {meta.label}
                   </span>
                 </button>
@@ -167,99 +260,114 @@ export default function App() {
             })}
           </div>
 
-          {/* Edge legend */}
-          <div style={{ padding: '10px 12px', borderBottom: '1px solid #334155' }}>
-            <p
-              style={{
-                margin: '0 0 6px',
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                color: '#94a3b8',
-              }}
-            >
-              Leyenda
-            </p>
+          {/* Visual legend */}
+          <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155' }}>
+            <SectionTitle>Leyenda</SectionTitle>
             {[
-              { color: '#fbbf24', label: 'Nodo seleccionado' },
+              { color: '#fbbf24', label: 'Seleccionado' },
               { color: '#60a5fa', label: 'Prerrequisito' },
               { color: '#f87171', label: 'Dependiente' },
-              { color: '#9ca3af', label: 'Otro curso' },
+              { color: '#16a34a', label: 'Ya tomada' },
             ].map(({ color, label }) => (
-              <div
-                key={label}
-                style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}
-              >
-                <span
-                  style={{
-                    width: 20,
-                    height: 3,
-                    background: color,
-                    borderRadius: 2,
-                    flexShrink: 0,
-                  }}
-                />
+              <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 3 }}>
+                <span style={{ width: 20, height: 3, background: color, borderRadius: 2, flexShrink: 0 }} />
                 <span style={{ fontSize: 11, color: '#94a3b8' }}>{label}</span>
               </div>
             ))}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 6 }}>
-              <span
-                style={{
-                  width: 12,
-                  height: 12,
-                  border: '1.5px dashed #ffffffaa',
-                  borderRadius: 3,
-                  flexShrink: 0,
-                }}
-              />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
+              <span style={{ width: 12, height: 12, border: '1.5px dashed #ffffffaa', borderRadius: 3, flexShrink: 0 }} />
               <span style={{ fontSize: 11, color: '#94a3b8' }}>Electiva</span>
             </div>
           </div>
 
-          {/* Stats */}
-          <div style={{ padding: '10px 12px' }}>
-            <p
-              style={{
-                margin: '0 0 4px',
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                color: '#94a3b8',
-              }}
-            >
-              Estadísticas
-            </p>
-            <p style={{ margin: '2px 0', fontSize: 11, color: '#64748b' }}>
-              {allCourses.length} materias totales
-            </p>
-            <p style={{ margin: '2px 0', fontSize: 11, color: '#64748b' }}>
-              {allCourses.filter((c) => !c.isElective).length} obligatorias
-            </p>
-            <p style={{ margin: '2px 0', fontSize: 11, color: '#64748b' }}>
-              {allCourses.reduce((s, c) => s + c.credits, 0)} créditos totales
-            </p>
-          </div>
+          {/* Taken stats (when courses are marked) */}
+          {takenIds.size > 0 && !plan && (
+            <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155', background: '#0f2b1a' }}>
+              <SectionTitle color="#86efac">Materias tomadas</SectionTitle>
+              <InfoRow label="Materias" value={`${takenStats.count}`} />
+              <InfoRow label="Créditos" value={`${takenStats.credits}`} />
+              <InfoRow
+                label="Por tomar"
+                value={`${allCourses.length - takenStats.count} materias`}
+              />
+              <button
+                onClick={handleGeneratePlan}
+                style={{
+                  marginTop: 8,
+                  width: '100%',
+                  background: '#166534',
+                  border: '1px solid #16a34a',
+                  borderRadius: 6,
+                  color: '#86efac',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: '5px 0',
+                  cursor: 'pointer',
+                }}
+              >
+                📅 Generar plan óptimo
+              </button>
+            </div>
+          )}
+
+          {/* Generated plan summary */}
+          {plan && (
+            <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ padding: '8px 12px', background: '#0f2b1a', borderBottom: '1px solid #1e4027' }}>
+                <SectionTitle color="#34d399">Plan generado</SectionTitle>
+                <InfoRow label="Semestres" value={`${planStats!.semesters}`} />
+                <InfoRow label="Créditos rest." value={`${planStats!.totalCr}`} />
+                <InfoRow label="Materias rest." value={`${planStats!.remaining}`} />
+                <InfoRow label="Máx/semestre" value="20 cr" />
+              </div>
+
+              {/* Scrollable semester list */}
+              <div style={{ flex: 1, overflowY: 'auto', padding: '6px 0' }}>
+                {plan.map((sem) => (
+                  <PlanSemesterRow key={sem.semester} sem={sem} courseMap={courseMap} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Stats (when no plan) */}
+          {!plan && (
+            <div style={{ padding: '8px 12px', marginTop: 'auto' }}>
+              <SectionTitle>Estadísticas</SectionTitle>
+              <InfoRow label="Total materias" value={`${allCourses.length}`} />
+              <InfoRow
+                label="Obligatorias"
+                value={`${allCourses.filter((c) => !c.isElective).length}`}
+              />
+              <InfoRow
+                label="Total créditos"
+                value={`${allCourses.reduce((s, c) => s + c.credits, 0)}`}
+              />
+            </div>
+          )}
         </aside>
 
-        {/* ── Main graph area ───────────────────────────────────────────── */}
+        {/* ── Main graph ─────────────────────────────────────────────────────── */}
         <main style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
           <StudyPlanGraph
             selectedId={selectedId}
             ancestors={ancestors}
             descendants={descendants}
             hiddenAreas={hiddenAreas}
+            takenIds={takenIds}
+            markMode={markMode}
+            plan={plan}
             onSelectCourse={handleSelectCourse}
           />
         </main>
 
-        {/* ── Right detail panel (slides in when a course is selected) ─── */}
-        {selectedCourse && (
+        {/* ── Course detail panel (only in view mode) ─────────────────────── */}
+        {selectedCourse && !markMode && (
           <DetailPanel
             course={selectedCourse}
             ancestors={ancestors}
             descendants={descendants}
+            takenIds={takenIds}
             courseMap={courseMap}
             onClose={() => setSelectedId(null)}
             onNavigate={setSelectedId}
@@ -270,12 +378,171 @@ export default function App() {
   );
 }
 
-// ── Detail panel component ────────────────────────────────────────────────────
+// ── Small helper UI components ─────────────────────────────────────────────────
+
+function HeaderBtn({
+  children,
+  onClick,
+  active,
+  color,
+  disabled = false,
+  title,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  active: boolean;
+  color: string;
+  disabled?: boolean;
+  title?: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      style={{
+        background: active ? `${color}22` : '#0f172a',
+        border: `1px solid ${active ? color : '#334155'}`,
+        borderRadius: 6,
+        color: active ? color : '#94a3b8',
+        fontSize: 11,
+        fontWeight: 600,
+        padding: '5px 10px',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.4 : 1,
+        transition: 'all 0.15s',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SectionTitle({ children, color = '#64748b' }: { children: React.ReactNode; color?: string }) {
+  return (
+    <p
+      style={{
+        margin: '0 0 6px',
+        fontSize: 10,
+        fontWeight: 700,
+        textTransform: 'uppercase',
+        letterSpacing: '0.08em',
+        color,
+      }}
+    >
+      {children}
+    </p>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
+      <span style={{ fontSize: 11, color: '#64748b' }}>{label}</span>
+      <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>{value}</span>
+    </div>
+  );
+}
+
+// Colour palette matching CourseNode's plan-sem badge colours
+const PLAN_SEM_COLORS = [
+  '#2563eb', '#7c3aed', '#db2777', '#dc2626',
+  '#d97706', '#16a34a', '#0891b2', '#7c3aed',
+  '#4f46e5', '#0d9488', '#b45309', '#6d28d9',
+];
+
+function PlanSemesterRow({
+  sem,
+  courseMap,
+}: {
+  sem: ScheduledSemester;
+  courseMap: Map<string, Course>;
+}) {
+  const color = PLAN_SEM_COLORS[(sem.semester - 1) % PLAN_SEM_COLORS.length];
+  return (
+    <div
+      style={{
+        padding: '6px 12px',
+        borderBottom: '1px solid #1e293b',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 4,
+        }}
+      >
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            color,
+          }}
+        >
+          Semestre {sem.semester}
+        </span>
+        <span
+          style={{
+            background: `${color}22`,
+            border: `1px solid ${color}55`,
+            borderRadius: 10,
+            fontSize: 10,
+            color,
+            padding: '1px 6px',
+          }}
+        >
+          {sem.totalCredits} cr
+        </span>
+      </div>
+      {sem.courses.map((c) => {
+        const course = courseMap.get(c.id);
+        if (!course) return null;
+        return (
+          <div
+            key={c.id}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+              marginBottom: 2,
+            }}
+          >
+            <span
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: 2,
+                background: AREA_META[course.area].bg,
+                flexShrink: 0,
+              }}
+            />
+            <span style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.3 }}>
+              <span style={{ color: '#cbd5e1', fontFamily: 'monospace', fontWeight: 600 }}>
+                {course.code}
+              </span>{' '}
+              <span style={{ color: '#64748b' }}>·</span>{' '}
+              {course.name}
+            </span>
+            <span style={{ fontSize: 9, color: '#475569', marginLeft: 'auto', flexShrink: 0 }}>
+              {course.credits}cr
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Detail panel ──────────────────────────────────────────────────────────────
 
 interface DetailPanelProps {
   course: Course;
   ancestors: Set<string>;
   descendants: Set<string>;
+  takenIds: Set<string>;
   courseMap: Map<string, Course>;
   onClose: () => void;
   onNavigate: (id: string) => void;
@@ -285,17 +552,18 @@ function DetailPanel({
   course,
   ancestors,
   descendants,
+  takenIds,
   courseMap,
   onClose,
   onNavigate,
 }: DetailPanelProps) {
   const meta = AREA_META[course.area];
+  const taken = takenIds.has(course.id);
 
   const directPrereqs = course.prerequisites
     .map((id) => courseMap.get(id))
     .filter(Boolean) as Course[];
 
-  // Find direct dependents (courses that list this course as a prereq)
   const directDependents = allCourses.filter((c) => c.prerequisites.includes(course.id));
 
   return (
@@ -313,236 +581,132 @@ function DetailPanel({
       {/* Course header */}
       <div
         style={{
-          background: meta.bg,
-          padding: '12px 14px',
-          borderBottom: `3px solid ${meta.border}`,
+          background: taken ? '#14532d' : meta.bg,
+          padding: '10px 14px',
+          borderBottom: `3px solid ${taken ? '#16a34a' : meta.border}`,
           position: 'relative',
         }}
       >
         <button
           onClick={onClose}
           style={{
-            position: 'absolute',
-            top: 8,
-            right: 10,
-            background: 'rgba(0,0,0,0.3)',
-            border: 'none',
-            borderRadius: '50%',
-            color: '#fff',
-            cursor: 'pointer',
-            width: 22,
-            height: 22,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 14,
-            lineHeight: 1,
+            position: 'absolute', top: 8, right: 10,
+            background: 'rgba(0,0,0,0.3)', border: 'none', borderRadius: '50%',
+            color: '#fff', cursor: 'pointer', width: 22, height: 22,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 14, lineHeight: 1,
           }}
-          aria-label="Cerrar"
         >
           ×
         </button>
-        <p
-          style={{
-            margin: '0 0 2px',
-            fontSize: 10,
-            fontFamily: 'monospace',
-            color: 'rgba(255,255,255,0.75)',
-            fontWeight: 700,
-          }}
-        >
+        {taken && (
+          <span style={{ fontSize: 10, color: '#86efac', fontWeight: 700, marginBottom: 2, display: 'block' }}>
+            ✓ TOMADA
+          </span>
+        )}
+        <p style={{ margin: '0 0 2px', fontSize: 10, fontFamily: 'monospace', color: 'rgba(255,255,255,0.7)', fontWeight: 700 }}>
           {course.code}
         </p>
-        <h2
-          style={{
-            margin: '0 24px 6px 0',
-            fontSize: 13,
-            fontWeight: 700,
-            color: '#fff',
-            lineHeight: 1.3,
-          }}
-        >
+        <h2 style={{ margin: '0 24px 6px 0', fontSize: 13, fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>
           {course.name}
         </h2>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Badge color="rgba(255,255,255,0.2)">{course.credits} créditos</Badge>
-          <Badge color="rgba(255,255,255,0.2)">Semestre {course.semester}</Badge>
-          {course.isElective && <Badge color="rgba(255,255,255,0.2)">Electiva</Badge>}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <Badge>{course.credits} créditos</Badge>
+          <Badge>Semestre {course.semester}</Badge>
+          {course.isElective && <Badge>Electiva</Badge>}
         </div>
-        <p
-          style={{
-            margin: '6px 0 0',
-            fontSize: 10,
-            color: 'rgba(255,255,255,0.65)',
-          }}
-        >
-          {meta.label}
-        </p>
+        <p style={{ margin: '5px 0 0', fontSize: 10, color: 'rgba(255,255,255,0.6)' }}>{meta.label}</p>
       </div>
 
       {/* Scrollable body */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px' }}>
-        {/* Direct prerequisites */}
-        <Section title="Prerrequisitos directos" count={directPrereqs.length}>
-          {directPrereqs.length === 0 ? (
-            <p style={emptyStyle}>Ninguno</p>
-          ) : (
-            directPrereqs.map((c) => (
-              <CourseChip key={c.id} course={c} color="#60a5fa" onClick={onNavigate} />
-            ))
-          )}
-        </Section>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px' }}>
+        <DetailSection title="Prerrequisitos directos" count={directPrereqs.length}>
+          {directPrereqs.length === 0
+            ? <Muted>Ninguno</Muted>
+            : directPrereqs.map((c) => (
+                <CourseChip key={c.id} course={c} color="#60a5fa" taken={takenIds.has(c.id)} onClick={onNavigate} />
+              ))}
+        </DetailSection>
 
-        {/* All ancestors */}
         {ancestors.size > directPrereqs.length && (
-          <Section title="Todos los prerrequisitos" count={ancestors.size}>
+          <DetailSection title="Todos los prerrequisitos" count={ancestors.size}>
             {[...ancestors]
               .map((id) => courseMap.get(id))
               .filter((c): c is Course => !!c && !directPrereqs.find((d) => d.id === c.id))
               .map((c) => (
-                <CourseChip key={c.id} course={c} color="#3b82f6" onClick={onNavigate} />
+                <CourseChip key={c.id} course={c} color="#3b82f6" taken={takenIds.has(c.id)} onClick={onNavigate} />
               ))}
-          </Section>
+          </DetailSection>
         )}
 
-        {/* Direct dependents */}
-        <Section title="Materias que la requieren" count={directDependents.length}>
-          {directDependents.length === 0 ? (
-            <p style={emptyStyle}>Ninguna</p>
-          ) : (
-            directDependents.map((c) => (
-              <CourseChip key={c.id} course={c} color="#f87171" onClick={onNavigate} />
-            ))
-          )}
-        </Section>
+        <DetailSection title="Materias que la requieren" count={directDependents.length}>
+          {directDependents.length === 0
+            ? <Muted>Ninguna</Muted>
+            : directDependents.map((c) => (
+                <CourseChip key={c.id} course={c} color="#f87171" taken={takenIds.has(c.id)} onClick={onNavigate} />
+              ))}
+        </DetailSection>
 
-        {/* All descendants */}
         {descendants.size > directDependents.length && (
-          <Section title="Todos los dependientes" count={descendants.size}>
+          <DetailSection title="Todos los dependientes" count={descendants.size}>
             {[...descendants]
               .map((id) => courseMap.get(id))
-              .filter(
-                (c): c is Course => !!c && !directDependents.find((d) => d.id === c.id),
-              )
+              .filter((c): c is Course => !!c && !directDependents.find((d) => d.id === c.id))
               .map((c) => (
-                <CourseChip key={c.id} course={c} color="#ef4444" onClick={onNavigate} />
+                <CourseChip key={c.id} course={c} color="#ef4444" taken={takenIds.has(c.id)} onClick={onNavigate} />
               ))}
-          </Section>
+          </DetailSection>
         )}
       </div>
     </aside>
   );
 }
 
-// ── Small helper components ───────────────────────────────────────────────────
-
-function Badge({ children, color }: { children: React.ReactNode; color: string }) {
+function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      style={{
-        background: color,
-        color: '#fff',
-        fontSize: 10,
-        fontWeight: 600,
-        borderRadius: 4,
-        padding: '2px 7px',
-      }}
-    >
+    <span style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', fontSize: 10, fontWeight: 600, borderRadius: 4, padding: '2px 7px' }}>
       {children}
     </span>
   );
 }
 
-function Section({
-  title,
-  count,
-  children,
-}: {
-  title: string;
-  count: number;
-  children: React.ReactNode;
-}) {
+function DetailSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: 14 }}>
-      <p
-        style={{
-          margin: '0 0 5px',
-          fontSize: 10,
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '0.07em',
-          color: '#64748b',
-          display: 'flex',
-          justifyContent: 'space-between',
-        }}
-      >
+    <div style={{ marginBottom: 12 }}>
+      <p style={{ margin: '0 0 5px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
         {title}
-        <span
-          style={{
-            background: '#334155',
-            borderRadius: 8,
-            padding: '0 5px',
-            color: '#94a3b8',
-          }}
-        >
-          {count}
-        </span>
+        <span style={{ background: '#334155', borderRadius: 8, padding: '0 5px', color: '#94a3b8' }}>{count}</span>
       </p>
       {children}
     </div>
   );
 }
 
-function CourseChip({
-  course,
-  color,
-  onClick,
-}: {
-  course: Course;
-  color: string;
-  onClick: (id: string) => void;
-}) {
+function CourseChip({ course, color, taken, onClick }: { course: Course; color: string; taken: boolean; onClick: (id: string) => void }) {
   const meta = AREA_META[course.area];
   return (
     <button
       onClick={() => onClick(course.id)}
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        width: '100%',
-        background: '#0f172a',
-        border: `1px solid ${color}44`,
-        borderLeft: `3px solid ${color}`,
-        borderRadius: 5,
-        cursor: 'pointer',
-        padding: '4px 7px',
-        marginBottom: 4,
-        textAlign: 'left',
+        display: 'flex', alignItems: 'center', gap: 6, width: '100%',
+        background: taken ? '#0f2b1a' : '#0f172a',
+        border: `1px solid ${taken ? '#16a34a44' : `${color}44`}`,
+        borderLeft: `3px solid ${taken ? '#16a34a' : color}`,
+        borderRadius: 5, cursor: 'pointer', padding: '4px 7px', marginBottom: 3, textAlign: 'left',
       }}
     >
-      <span
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: 2,
-          background: meta.bg,
-          flexShrink: 0,
-        }}
-      />
+      <span style={{ width: 8, height: 8, borderRadius: 2, background: taken ? '#16a34a' : meta.bg, flexShrink: 0 }} />
       <span style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.3 }}>
-        <span style={{ color: '#cbd5e1', fontWeight: 600, fontFamily: 'monospace' }}>
+        <span style={{ color: taken ? '#86efac' : '#cbd5e1', fontWeight: 600, fontFamily: 'monospace' }}>
           {course.code}
         </span>{' '}
         — {course.name}
+        {taken && <span style={{ marginLeft: 4, color: '#86efac' }}>✓</span>}
       </span>
     </button>
   );
 }
 
-const emptyStyle: React.CSSProperties = {
-  margin: 0,
-  fontSize: 11,
-  color: '#475569',
-  fontStyle: 'italic',
-};
+function Muted({ children }: { children: React.ReactNode }) {
+  return <p style={{ margin: 0, fontSize: 11, color: '#475569', fontStyle: 'italic' }}>{children}</p>;
+}
