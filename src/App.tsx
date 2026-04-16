@@ -134,7 +134,7 @@ export default function App() {
         {/* Title */}
         <div style={{ flexShrink: 0 }}>
           <h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>
-            Visualizador Plan de Estudio
+            Cursus
           </h1>
           <p style={{ margin: '1px 0 0', fontSize: 10, color: '#64748b' }}>
             Ing. de Sistemas y Computación · Uniandes · 2026-20
