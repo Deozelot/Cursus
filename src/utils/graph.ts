@@ -9,7 +9,7 @@ export const NODE_HEIGHT = 120;
 export const COL_WIDTH = 270;   // horizontal gap between semester columns
 export const ROW_HEIGHT = 145;  // vertical gap between node rows
 export const LANE_HEIGHT = 3500;
-const HEADER_Y = 70;            // top margin reserved for semester header labels
+export const HEADER_Y = 70;     // top margin reserved for semester header labels
 
 // ── Graph traversal helpers ───────────────────────────────────────────────────
 

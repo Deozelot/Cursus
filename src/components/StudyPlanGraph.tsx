@@ -14,7 +14,7 @@ import type { Node, Edge, NodeTypes } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import CourseNode from './CourseNode';
-import { buildGraph, COL_WIDTH, LANE_HEIGHT } from '../utils/graph';
+import { buildGraph, COL_WIDTH, LANE_HEIGHT, NODE_WIDTH, NODE_HEIGHT, ROW_HEIGHT, HEADER_Y } from '../utils/graph';
 import { courses as allCourses } from '../data/courses';
 import type { AreaType, CourseNodeData } from '../types';
 import { AREA_META } from '../types';
@@ -230,6 +230,27 @@ function GraphInner({
     [laneNodes, headerNodes, courseNodes],
   );
 
+  const translateExtent = useMemo((): [[number, number], [number, number]] => {
+    const pad = 80;
+    const hasTomadas = plan !== null && takenIds.size > 0 && !hideTaken;
+    const xMin = (hasTomadas ? -COL_WIDTH : 0) - pad;
+    const numSemCols = plan ? plan.length : 8;
+    const xMax = (numSemCols - 1) * COL_WIDTH + NODE_WIDTH + pad;
+    // compute y based on actual max courses per column
+    const maxPerCol = plan
+      ? Math.max(...plan.map((s) => s.courses.length), hasTomadas ? takenIds.size : 0)
+      : Math.max(
+          ...Array.from(
+            allCourses.reduce((m, c) => {
+              m.set(c.semester, (m.get(c.semester) ?? 0) + 1);
+              return m;
+            }, new Map<number, number>()).values(),
+          ),
+        );
+    const yMax = HEADER_Y + maxPerCol * ROW_HEIGHT + NODE_HEIGHT + pad;
+    return [[xMin, -pad], [xMax, yMax]];
+  }, [plan, takenIds.size, hideTaken]);
+
   const [nodes, setNodes, onNodesChange] = useNodesState(allNodes);
   const [edgeState, setEdges, onEdgesChange] = useEdgesState<Edge>(courseEdges);
 
@@ -269,7 +290,8 @@ function GraphInner({
         onPaneClick={() => onSelectCourse(null)}
         fitView
         fitViewOptions={{ padding: 0.06 }}
-        minZoom={0.04}
+        translateExtent={translateExtent}
+        minZoom={0.1}
         maxZoom={2}
         defaultEdgeOptions={{ type: 'smoothstep' }}
         proOptions={{ hideAttribution: true }}
