@@ -263,7 +263,7 @@ export default function App() {
 
         {/* Hint (shown only when no special mode active) */}
         {!markMode && !plan && (
-          <p style={{ margin: 0, fontSize: 11, color: '#94a3b8', flexShrink: 0 }}>
+          <p style={{ margin: 0, fontSize: 12, color: '#cbd5e1', flexShrink: 0 }}>
             Clic en nodo → muestra{' '}
             <span style={{ color: '#60a5fa' }}>prereqs</span> /{' '}
             <span style={{ color: '#f87171' }}>dependientes</span>
@@ -272,7 +272,7 @@ export default function App() {
 
         {/* Mark-mode hint */}
         {markMode && (
-          <p style={{ margin: 0, fontSize: 11, color: '#fbbf24', flexShrink: 0 }}>
+          <p style={{ margin: 0, fontSize: 12, color: '#fbbf24', flexShrink: 0 }}>
             ✎ Haz clic en los cursos que ya tomaste
           </p>
         )}
@@ -443,9 +443,9 @@ export default function App() {
                 >
                   <span
                     style={{
-                      width: 12,
-                      height: 12,
-                      borderRadius: 3,
+                      width: 14,
+                      height: 14,
+                      borderRadius: 4,
                       background: meta.bg,
                       flexShrink: 0,
                       border: `1px solid ${meta.border}`,
@@ -463,13 +463,13 @@ export default function App() {
           <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155' }}>
             <SectionTitle>Leyenda</SectionTitle>
             {[
-              { color: '#fbbf24', label: 'Seleccionado' },
-              { color: '#60a5fa', label: 'Prerrequisito' },
-              { color: '#f87171', label: 'Dependiente' },
-              { color: '#16a34a', label: 'Ya tomada' },
-            ].map(({ color, label }) => (
-              <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 3 }}>
-                <span style={{ width: 20, height: 3, background: color, borderRadius: 2, flexShrink: 0 }} />
+              { color: '#fbbf24', border: '#b45309', label: 'Seleccionado' },
+              { color: '#60a5fa', border: '#2563eb', label: 'Prerrequisito' },
+              { color: '#f87171', border: '#dc2626', label: 'Dependiente' },
+              { color: '#16a34a', border: '#15803d', label: 'Ya tomada' },
+            ].map(({ color, border, label }) => (
+              <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
+                <span style={{ width: 12, height: 12, borderRadius: 3, background: color, border: `1px solid ${border}`, flexShrink: 0 }} />
                 <span style={{ fontSize: 11, color: '#94a3b8' }}>{label}</span>
               </div>
             ))}
@@ -644,7 +644,7 @@ function HeaderBtn({
         border: `1px solid ${active ? color : '#334155'}`,
         borderRadius: 6,
         color: active ? color : '#94a3b8',
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 600,
         padding: '5px 10px',
         cursor: disabled ? 'not-allowed' : 'pointer',
@@ -662,12 +662,14 @@ function SectionTitle({ children, color = '#94a3b8' }: { children: React.ReactNo
   return (
     <p
       style={{
-        margin: '0 0 6px',
+        margin: '0 0 7px',
         fontSize: 11,
         fontWeight: 700,
         textTransform: 'uppercase',
         letterSpacing: '0.08em',
         color,
+        paddingBottom: 4,
+        borderBottom: '1px solid #1e3a52',
       }}
     >
       {children}
