@@ -55,7 +55,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
     boxShadow = '0 0 0 2px rgba(255,255,255,0.18), 0 2px 8px rgba(0,0,0,0.5)';
   }
 
-  const cursor = markMode ? 'crosshair' : dragDropMode && !taken && !current ? 'grab' : 'pointer';
+  const cursor = markMode ? 'crosshair' : dragDropMode && !taken ? 'grab' : 'pointer';
 
   // Top-right badge: taken > current > planned semester > credit count
   let badgeText: string;
