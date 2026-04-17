@@ -60,7 +60,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
     badgeText = `S${plannedSemester}`;
     badgeBg = planSemColor(plannedSemester);
   } else {
-    badgeText = `${course.credits}cr`;
+    badgeText = `${course.credits} cr`;
     badgeBg = 'rgba(255,255,255,0.2)';
   }
 
@@ -113,7 +113,8 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
-            padding: '6px 8px 3px',
+            padding: '6px 8px 4px',
+            borderBottom: '1px solid rgba(255,255,255,0.1)',
           }}
         >
           <span
@@ -178,15 +179,15 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             justifyContent: 'space-between',
           }}
         >
-          <span style={{ color: taken ? '#86efac' : '#ffffffbb', fontSize: 11, lineHeight: 1 }}>
+          <span style={{ color: taken ? '#86efac' : '#ffffffbb', fontSize: 12, lineHeight: 1 }}>
             {taken
-              ? 'tomada'
+              ? 'Tomada'
               : course.isElective
-              ? 'electiva'
-              : `sem. ${course.semester}`}
+              ? 'Electiva'
+              : `Sem. ${course.semester}`}
           </span>
           {!taken && course.prerequisites.length > 0 && (
-            <span style={{ color: '#ffffffbb', fontSize: 11 }}>
+            <span style={{ color: '#ffffffbb', fontSize: 12 }}>
               {course.prerequisites.length} prereq
               {course.prerequisites.length > 1 ? 's' : ''}
             </span>
