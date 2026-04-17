@@ -7,6 +7,11 @@ export interface ScheduledSemester {
   totalCredits: number;
 }
 
+export interface PlanResult {
+  semesters: ScheduledSemester[];
+  unscheduled: Course[]; // non-empty only when a dependency cycle was detected
+}
+
 /**
  * Generates an optimal course schedule using a greedy critical-path algorithm.
  *
@@ -24,7 +29,7 @@ export function generatePlan(
   allCourses: Course[],
   takenIds: Set<string>,
   maxCredits = 20,
-): ScheduledSemester[] {
+): PlanResult {
   const courseMap = new Map(allCourses.map((c) => [c.id, c]));
 
   // Courses still left to schedule
@@ -93,7 +98,10 @@ export function generatePlan(
     });
   }
 
-  return plan;
+  return {
+    semesters: plan,
+    unscheduled: [...remaining].map((id) => courseMap.get(id)!).filter(Boolean),
+  };
 }
 
 /** Flatten a ScheduledSemester[] into a Map<courseId, plannedSemesterNumber>. */

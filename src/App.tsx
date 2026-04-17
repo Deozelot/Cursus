@@ -3,21 +3,44 @@ import StudyPlanGraph from './components/StudyPlanGraph';
 import { courses as allCourses } from './data/courses';
 import { getAncestors, getDescendants } from './utils/graph';
 import { generatePlan } from './utils/scheduler';
-import type { ScheduledSemester } from './utils/scheduler';
+import type { PlanResult, ScheduledSemester } from './utils/scheduler';
 import { AREA_META, AREA_ORDER } from './types';
 import type { AreaType, Course } from './types';
 
 export default function App() {
   // ── Core UI state ──────────────────────────────────────────────────────────
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [hiddenAreas, setHiddenAreas] = useState<Set<AreaType>>(new Set());
+  const [hiddenAreas, setHiddenAreas] = useState<Set<AreaType>>(() => {
+    try {
+      const raw = localStorage.getItem('cursus:hiddenAreas');
+      if (raw) return new Set((JSON.parse(raw) as string[]).filter((a): a is AreaType => a in AREA_META));
+    } catch { /* ignore corrupt data */ }
+    return new Set<AreaType>();
+  });
 
   // ── Taken-courses + plan state ─────────────────────────────────────────────
   const [markMode, setMarkMode] = useState(false);
-  const [takenIds, setTakenIds] = useState<Set<string>>(new Set());
-  const [plan, setPlan] = useState<ScheduledSemester[] | null>(null);
+  const [takenIds, setTakenIds] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('cursus:takenIds');
+      if (raw) {
+        const courseIds = new Set(allCourses.map((c) => c.id));
+        return new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id)));
+      }
+    } catch { /* ignore corrupt data */ }
+    return new Set<string>();
+  });
+  const [plan, setPlan] = useState<PlanResult | null>(null);
   const [hideTaken, setHideTaken] = useState(false);
-  const [maxCredits, setMaxCredits] = useState(20);
+  const [maxCredits, setMaxCredits] = useState<number>(() => {
+    try {
+      const n = parseInt(localStorage.getItem('cursus:maxCredits') ?? '', 10);
+      if (!isNaN(n) && n >= 1 && n <= 99) return n;
+    } catch { /* ignore corrupt data */ }
+    return 20;
+  });
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // ── Derived ────────────────────────────────────────────────────────────────
   const selectedCourse = useMemo(
@@ -78,10 +101,12 @@ export default function App() {
   }, []);
 
   const handleGeneratePlan = useCallback(() => {
+    setCopyStatus('idle');
     const generated = generatePlan(allCourses, takenIds, maxCredits);
     setPlan(generated);
     setMarkMode(false);
     setSelectedId(null);
+    setSearchQuery('');
   }, [takenIds, maxCredits]);
 
   const handleReset = useCallback(() => {
@@ -90,12 +115,29 @@ export default function App() {
     setMarkMode(false);
     setSelectedId(null);
     setHideTaken(false);
+    setCopyStatus('idle');
   }, []);
+
+  const handleCopyPlan = useCallback(async () => {
+    if (!plan) return;
+    const text = plan.semesters
+      .map((sem) => `Semestre ${sem.semester} (${sem.totalCredits} cr): ${sem.courses.map((c) => c.code).join(', ')}`)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('error');
+    }
+    setTimeout(() => setCopyStatus('idle'), 2000);
+  }, [plan]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (markMode) {
+        if (searchQuery) {
+          setSearchQuery('');
+        } else if (markMode) {
           setMarkMode(false);
           setSelectedId(null);
         } else if (selectedId) {
@@ -105,7 +147,11 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [markMode, selectedId]);
+  }, [markMode, selectedId, searchQuery]);
+
+  useEffect(() => { localStorage.setItem('cursus:takenIds', JSON.stringify([...takenIds])); }, [takenIds]);
+  useEffect(() => { localStorage.setItem('cursus:hiddenAreas', JSON.stringify([...hiddenAreas])); }, [hiddenAreas]);
+  useEffect(() => { localStorage.setItem('cursus:maxCredits', String(maxCredits)); }, [maxCredits]);
 
   const toggleHideTaken = useCallback(() => {
     setHideTaken((v) => {
@@ -123,7 +169,7 @@ export default function App() {
         semCourses = allCourses.filter((c) => c.semester === sem);
       } else if (headerId.startsWith('header-plan-')) {
         const planSem = parseInt(headerId.replace('header-plan-', ''));
-        const semesterEntry = plan?.find((s) => s.semester === planSem);
+        const semesterEntry = plan?.semesters.find((s) => s.semester === planSem);
         semCourses = semesterEntry ? semesterEntry.courses : [];
       } else {
         return;
@@ -145,10 +191,28 @@ export default function App() {
   // ── Plan summary stats ─────────────────────────────────────────────────────
   const planStats = useMemo(() => {
     if (!plan) return null;
-    const totalCr = plan.reduce((s, sem) => s + sem.totalCredits, 0);
+    const totalCr = plan.semesters.reduce((s, sem) => s + sem.totalCredits, 0);
     const remaining = allCourses.filter((c) => !takenIds.has(c.id)).length;
-    return { semesters: plan.length, totalCr, remaining };
+    return { semesters: plan.semesters.length, totalCr, remaining };
   }, [plan, takenIds]);
+
+  const scheduleWarning = useMemo((): string | null => {
+    if (!plan || plan.unscheduled.length === 0) return null;
+    const count = plan.unscheduled.length;
+    return `${count} materia${count > 1 ? 's' : ''} no pudo${count > 1 ? 'n' : ''} programarse (ciclo de prereqs): ${plan.unscheduled.map((c) => c.code).join(', ')}`;
+  }, [plan]);
+
+  const searchMatchIds = useMemo((): Set<string> | null => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return null;
+    return new Set(
+      allCourses.filter((c) =>
+        c.id.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q),
+      ).map((c) => c.id),
+    );
+  }, [searchQuery]);
 
   const takenStats = useMemo(() => {
     const taken = allCourses.filter((c) => takenIds.has(c.id));
@@ -215,8 +279,10 @@ export default function App() {
 
         {/* Plan hint */}
         {plan && (
-          <p style={{ margin: 0, fontSize: 11, color: '#34d399', flexShrink: 0 }}>
-            ✓ Plan generado — {planStats!.semesters} sem · {planStats!.totalCr} cr restantes
+          <p style={{ margin: 0, fontSize: 11, color: scheduleWarning ? '#fb923c' : '#34d399', flexShrink: 0 }}>
+            {scheduleWarning
+              ? `⚠ Plan parcial — ${plan.unscheduled.length} materia${plan.unscheduled.length > 1 ? 's' : ''} sin programar`
+              : `✓ Plan generado — ${planStats!.semesters} sem · ${planStats!.totalCr} cr restantes`}
           </p>
         )}
 
@@ -324,6 +390,33 @@ export default function App() {
             flexShrink: 0,
           }}
         >
+          {/* Course search */}
+          <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155' }}>
+            <input
+              type="search"
+              placeholder="Buscar materia…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Buscar materia por nombre o código"
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                background: '#0f172a',
+                border: `1px solid ${searchQuery ? '#60a5fa' : '#334155'}`,
+                borderRadius: 6,
+                color: '#e2e8f0',
+                fontSize: 12,
+                padding: '5px 8px',
+                outline: 'none',
+              }}
+            />
+            {searchMatchIds !== null && (
+              <p style={{ margin: '4px 0 0', fontSize: 10, color: '#94a3b8' }}>
+                {searchMatchIds.size} resultado{searchMatchIds.size !== 1 ? 's' : ''}
+              </p>
+            )}
+          </div>
+
           {/* Area filter / legend */}
           <div style={{ padding: '10px 12px 8px', borderBottom: '1px solid #334155' }}>
             <SectionTitle>Áreas — clic para filtrar</SectionTitle>
@@ -421,16 +514,51 @@ export default function App() {
           {plan && (
             <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               <div style={{ padding: '8px 12px', background: '#0f2b1a', borderBottom: '1px solid #1e4027' }}>
-                <SectionTitle color="#34d399">Plan generado</SectionTitle>
+                <SectionTitle color={scheduleWarning ? '#fb923c' : '#34d399'}>Plan generado</SectionTitle>
                 <InfoRow label="Semestres" value={`${planStats!.semesters}`} />
                 <InfoRow label="Créditos rest." value={`${planStats!.totalCr}`} />
                 <InfoRow label="Materias rest." value={`${planStats!.remaining}`} />
                 <InfoRow label="Máx/semestre" value={`${maxCredits} cr`} />
+                {scheduleWarning && (
+                  <div
+                    role="alert"
+                    style={{
+                      marginTop: 8,
+                      padding: '6px 8px',
+                      background: '#450a0a',
+                      border: '1px solid #b91c1c',
+                      borderRadius: 5,
+                      fontSize: 10,
+                      color: '#fca5a5',
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    ⚠ {scheduleWarning}
+                  </div>
+                )}
+                <button
+                  onClick={handleCopyPlan}
+                  style={{
+                    marginTop: 8,
+                    width: '100%',
+                    background: copyStatus === 'copied' ? '#14532d' : '#0f172a',
+                    border: `1px solid ${copyStatus === 'copied' ? '#16a34a' : copyStatus === 'error' ? '#f87171' : '#334155'}`,
+                    borderRadius: 6,
+                    color: copyStatus === 'copied' ? '#86efac' : copyStatus === 'error' ? '#f87171' : '#94a3b8',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: '5px 0',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  {copyStatus === 'copied' ? '✓ Copiado' : copyStatus === 'error' ? '✕ Error al copiar' : '⎘ Copiar plan'}
+                </button>
               </div>
 
               {/* Scrollable semester list */}
               <div style={{ flex: 1, overflowY: 'auto', padding: '6px 0' }}>
-                {plan.map((sem) => (
+                {plan.semesters.map((sem) => (
                   <PlanSemesterRow key={sem.semester} sem={sem} courseMap={courseMap} />
                 ))}
               </div>
@@ -465,6 +593,7 @@ export default function App() {
             markMode={markMode}
             hideTaken={hideTaken}
             plan={plan}
+            searchMatchIds={searchMatchIds}
             onSelectCourse={handleSelectCourse}
             onHeaderSemesterClick={handleHeaderSemesterClick}
           />

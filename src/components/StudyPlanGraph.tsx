@@ -19,7 +19,7 @@ import { buildGraph, COL_WIDTH, NODE_WIDTH, NODE_HEIGHT, ROW_HEIGHT, HEADER_Y } 
 import { courses as allCourses } from '../data/courses';
 import type { AreaType, CourseNodeData } from '../types';
 import { AREA_META } from '../types';
-import type { ScheduledSemester } from '../utils/scheduler';
+import type { ScheduledSemester, PlanResult } from '../utils/scheduler';
 import { buildPlannedSemesterMap } from '../utils/scheduler';
 
 // ── Lane background node ──────────────────────────────────────────────────────
@@ -192,7 +192,8 @@ interface GraphProps {
   takenIds: Set<string>;
   markMode: boolean;
   hideTaken: boolean;
-  plan: ScheduledSemester[] | null;
+  plan: PlanResult | null;
+  searchMatchIds: Set<string> | null;
   onSelectCourse: (id: string | null) => void;
   onHeaderSemesterClick: (headerId: string) => void;
 }
@@ -206,6 +207,7 @@ function GraphInner({
   markMode,
   hideTaken,
   plan,
+  searchMatchIds,
   onSelectCourse,
   onHeaderSemesterClick,
 }: GraphProps) {
@@ -220,7 +222,7 @@ function GraphInner({
   );
 
   const plannedSemesterMap = useMemo(
-    () => (plan ? buildPlannedSemesterMap(plan) : null),
+    () => (plan ? buildPlannedSemesterMap(plan.semesters) : null),
     [plan],
   );
 
@@ -239,14 +241,15 @@ function GraphInner({
         plannedSemesterMap,
         showPlan,
         hideTaken,
+        searchMatchIds,
         handleSelect,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedId, ancestors, descendants, hiddenAreas, takenIds, markMode, plannedSemesterMap, showPlan, hideTaken, handleSelect],
+    [selectedId, ancestors, descendants, hiddenAreas, takenIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect],
   );
 
   const headerNodes = useMemo(
-    () => buildHeaderNodes(plan, takenIds.size, markMode),
+    () => buildHeaderNodes(plan?.semesters ?? null, takenIds.size, markMode),
     [plan, takenIds.size, markMode],
   );
 
@@ -260,7 +263,7 @@ function GraphInner({
   );
 
   const laneNodes = useMemo(
-    () => buildLaneNodes(plan, takenIds.size, hideTaken),
+    () => buildLaneNodes(plan?.semesters ?? null, takenIds.size, hideTaken),
     [plan, takenIds.size, hideTaken],
   );
 
@@ -273,11 +276,11 @@ function GraphInner({
     const pad = 80;
     const hasTomadas = plan !== null && takenIds.size > 0 && !hideTaken;
     const xMin = (hasTomadas ? -COL_WIDTH : 0) - pad;
-    const numSemCols = plan ? plan.length : 8;
+    const numSemCols = plan ? plan.semesters.length : 8;
     const xMax = (numSemCols - 1) * COL_WIDTH + NODE_WIDTH + pad;
     // compute y based on actual max courses per column
     const maxPerCol = plan
-      ? Math.max(...plan.map((s) => s.courses.length), hasTomadas ? takenIds.size : 0)
+      ? Math.max(...plan.semesters.map((s) => s.courses.length), hasTomadas ? takenIds.size : 0)
       : Math.max(
           ...Array.from(
             allCourses.reduce((m, c) => {
