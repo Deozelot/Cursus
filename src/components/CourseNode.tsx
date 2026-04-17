@@ -16,7 +16,7 @@ function planSemColor(n: number) {
 }
 
 function CourseNode({ data }: NodeProps<CourseFlowNode>) {
-  const { course, highlight, dimmed, taken, markMode, plannedSemester, onSelect } = data;
+  const { course, highlight, dimmed, taken, current, markMode, plannedSemester, onSelect } = data;
   const meta = AREA_META[course.area];
   const [hovered, setHovered] = useState(false);
 
@@ -31,6 +31,11 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
     borderStyle = '2px solid #16a34a';
     boxShadow = '0 0 0 1px #16a34a55';
     opacity = 0.9;
+  } else if (current) {
+    bg = '#1c3a6e';
+    borderStyle = '2px solid #3b82f6';
+    boxShadow = '0 0 0 1px #3b82f655';
+    opacity = 0.95;
   } else if (highlight === 'selected') {
     boxShadow = '0 0 0 3px #fbbf24, 0 0 18px 4px #fbbf2455';
   } else if (highlight === 'prereq') {
@@ -39,23 +44,26 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
     boxShadow = '0 0 0 2.5px #f87171, 0 0 10px 2px #f8717155';
   }
 
-  if (course.isElective && !taken) {
+  if (course.isElective && !taken && !current) {
     borderStyle = '1.5px dashed #ffffffaa';
   }
 
-  if (hovered && !highlight && !taken) {
+  if (hovered && !highlight && !taken && !current) {
     boxShadow = '0 0 0 2px rgba(255,255,255,0.18), 0 2px 8px rgba(0,0,0,0.5)';
   }
 
   // In mark-mode, show a subtle ring on hover via cursor change (handled via CSS)
   const cursor = markMode ? 'crosshair' : 'pointer';
 
-  // Top-right badge: planned semester > taken check > credit count
+  // Top-right badge: taken > current > planned semester > credit count
   let badgeText: string;
   let badgeBg: string;
   if (taken) {
     badgeText = '✓';
     badgeBg = '#16a34a';
+  } else if (current) {
+    badgeText = '►';
+    badgeBg = '#2563eb';
   } else if (plannedSemester !== null) {
     badgeText = `S${plannedSemester}`;
     badgeBg = planSemColor(plannedSemester);
@@ -95,7 +103,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         }}
       >
         {/* Mark-mode hover ring indicator */}
-        {markMode && !taken && (
+        {markMode && !taken && !current && (
           <div
             style={{
               position: 'absolute',
@@ -119,7 +127,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         >
           <span
             style={{
-              color: taken ? '#86efac' : meta.text,
+              color: taken ? '#86efac' : current ? '#93c5fd' : meta.text,
               fontSize: 12,
               fontWeight: 700,
               letterSpacing: '0.02em',
@@ -152,7 +160,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         {/* ── Course name ── */}
         <div
           style={{
-            color: taken ? '#bbf7d0' : meta.text,
+            color: taken ? '#bbf7d0' : current ? '#bfdbfe' : meta.text,
             fontSize: 15,
             fontWeight: 500,
             lineHeight: 1.35,
@@ -160,11 +168,14 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             flexGrow: 1,
             display: 'flex',
             alignItems: 'center',
-            opacity: taken ? 0.85 : 0.92,
+            opacity: (taken || current) ? 0.85 : 0.92,
           }}
         >
           {taken && (
             <span style={{ marginRight: 4, fontSize: 15 }}>✓</span>
+          )}
+          {current && (
+            <span style={{ marginRight: 4, fontSize: 13 }}>►</span>
           )}
           <span>{course.name}</span>
         </div>
@@ -172,21 +183,27 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         {/* ── Footer ── */}
         <div
           style={{
-            background: taken ? 'rgba(22,163,74,0.3)' : 'rgba(0,0,0,0.25)',
+            background: taken
+              ? 'rgba(22,163,74,0.3)'
+              : current
+              ? 'rgba(59,130,246,0.25)'
+              : 'rgba(0,0,0,0.25)',
             padding: '3px 8px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <span style={{ color: taken ? '#86efac' : '#ffffffbb', fontSize: 12, lineHeight: 1 }}>
+          <span style={{ color: taken ? '#86efac' : current ? '#93c5fd' : '#ffffffbb', fontSize: 12, lineHeight: 1 }}>
             {taken
               ? 'Tomada'
+              : current
+              ? 'En curso'
               : course.isElective
               ? 'Electiva'
               : `Sem. ${course.semester}`}
           </span>
-          {!taken && course.prerequisites.length > 0 && (
+          {!taken && !current && course.prerequisites.length > 0 && (
             <span style={{ color: '#ffffffbb', fontSize: 12 }}>
               {course.prerequisites.length} prereq
               {course.prerequisites.length > 1 ? 's' : ''}
