@@ -48,3 +48,78 @@ body {
 .react-flow__minimap-mask {
   fill: rgba(0, 0, 0, 0.4);
 }
+
+/* ── Focus rings (keyboard navigation only) ─────────────────────────────── */
+:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+.close-btn:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+.toggle-btn:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ── Header action buttons ───────────────────────────────────────────────── */
+.header-btn:not(:disabled):hover {
+  opacity: 0.85;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* ── Area filter buttons ─────────────────────────────────────────────────── */
+.area-filter-btn:hover {
+  opacity: 0.7 !important;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+/* ── Course chips in detail panel ────────────────────────────────────────── */
+.course-chip-btn:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ── Generate plan sidebar button ────────────────────────────────────────── */
+.generate-plan-btn:hover {
+  background: #15803d !important;
+  border-color: #22c55e !important;
+}
+
+/* ── Plan sidebar course rows ────────────────────────────────────────────── */
+.plan-course-row {
+  cursor: default;
+}
+.plan-course-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+}
+
+/* ── Detail panel slide-in animation ────────────────────────────────────── */
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.detail-panel {
+  animation: slide-in-right 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+/* ── Graph container mark-mode visual indicator ──────────────────────────── */
+.graph-container--mark-mode {
+  box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.22);
+}
+
+/* ── Header mark-mode tint ───────────────────────────────────────────────── */
+.app-header--mark-mode {
+  background: #1f1c0a !important;
+  border-bottom-color: rgba(251, 191, 36, 0.27) !important;
+}
