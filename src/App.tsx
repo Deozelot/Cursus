@@ -19,10 +19,21 @@ export default function App() {
   });
 
   // ── Taken-courses + plan state ─────────────────────────────────────────────
-  const [markMode, setMarkMode] = useState(false);
+  type MarkModeType = 'none' | 'taken' | 'current';
+  const [markMode, setMarkMode] = useState<MarkModeType>('none');
   const [takenIds, setTakenIds] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem('cursus:takenIds');
+      if (raw) {
+        const courseIds = new Set(allCourses.map((c) => c.id));
+        return new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id)));
+      }
+    } catch { /* ignore corrupt data */ }
+    return new Set<string>();
+  });
+  const [currentIds, setCurrentIds] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('cursus:currentIds');
       if (raw) {
         const courseIds = new Set(allCourses.map((c) => c.id));
         return new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id)));
@@ -44,18 +55,18 @@ export default function App() {
 
   // ── Derived ────────────────────────────────────────────────────────────────
   const selectedCourse = useMemo(
-    () => (!markMode ? (allCourses.find((c) => c.id === selectedId) ?? null) : null),
+    () => (markMode === 'none' ? (allCourses.find((c) => c.id === selectedId) ?? null) : null),
     [selectedId, markMode],
   );
 
   const ancestors = useMemo(
-    () => (selectedId && !markMode ? getAncestors(selectedId, allCourses) : new Set<string>()),
+    () => (selectedId && markMode === 'none' ? getAncestors(selectedId, allCourses) : new Set<string>()),
     [selectedId, markMode],
   );
 
   const descendants = useMemo(
     () =>
-      selectedId && !markMode ? getDescendants(selectedId, allCourses) : new Set<string>(),
+      selectedId && markMode === 'none' ? getDescendants(selectedId, allCourses) : new Set<string>(),
     [selectedId, markMode],
   );
 
@@ -70,12 +81,24 @@ export default function App() {
         setSelectedId(null);
         return;
       }
-      if (markMode) {
-        // Toggle taken; invalidate stale plan
+      if (markMode === 'taken') {
         setTakenIds((prev) => {
           const next = new Set(prev);
           if (next.has(id)) next.delete(id);
-          else next.add(id);
+          else {
+            next.add(id);
+            // Remove from current if also marking as taken
+            setCurrentIds((c) => { const cn = new Set(c); cn.delete(id); return cn; });
+          }
+          return next;
+        });
+        setPlan(null);
+      } else if (markMode === 'current') {
+        // Only mark courses that aren't already taken
+        setCurrentIds((prev) => {
+          const next = new Set(prev);
+          if (next.has(id)) next.delete(id);
+          else if (!takenIds.has(id)) next.add(id);
           return next;
         });
         setPlan(null);
@@ -83,7 +106,7 @@ export default function App() {
         setSelectedId((prev) => (prev === id ? null : id));
       }
     },
-    [markMode],
+    [markMode, takenIds],
   );
 
   const toggleArea = useCallback((area: AreaType) => {
@@ -95,24 +118,31 @@ export default function App() {
     });
   }, []);
 
-  const toggleMarkMode = useCallback(() => {
-    setMarkMode((v) => !v);
-    setSelectedId(null); // clear highlighting when switching modes
+  const toggleMarkTaken = useCallback(() => {
+    setMarkMode((v) => (v === 'taken' ? 'none' : 'taken'));
+    setSelectedId(null);
+  }, []);
+
+  const toggleMarkCurrent = useCallback(() => {
+    setMarkMode((v) => (v === 'current' ? 'none' : 'current'));
+    setSelectedId(null);
   }, []);
 
   const handleGeneratePlan = useCallback(() => {
     setCopyStatus('idle');
-    const generated = generatePlan(allCourses, takenIds, maxCredits);
+    const generated = generatePlan(allCourses, takenIds, currentIds, maxCredits);
     setPlan(generated);
-    setMarkMode(false);
+    setMarkMode('none');
     setSelectedId(null);
     setSearchQuery('');
-  }, [takenIds, maxCredits]);
+    setHideTaken(true);
+  }, [takenIds, currentIds, maxCredits]);
 
   const handleReset = useCallback(() => {
     setTakenIds(new Set());
+    setCurrentIds(new Set());
     setPlan(null);
-    setMarkMode(false);
+    setMarkMode('none');
     setSelectedId(null);
     setHideTaken(false);
     setCopyStatus('idle');
@@ -137,8 +167,8 @@ export default function App() {
       if (e.key === 'Escape') {
         if (searchQuery) {
           setSearchQuery('');
-        } else if (markMode) {
-          setMarkMode(false);
+        } else if (markMode !== 'none') {
+          setMarkMode('none');
           setSelectedId(null);
         } else if (selectedId) {
           setSelectedId(null);
@@ -150,6 +180,7 @@ export default function App() {
   }, [markMode, selectedId, searchQuery]);
 
   useEffect(() => { localStorage.setItem('cursus:takenIds', JSON.stringify([...takenIds])); }, [takenIds]);
+  useEffect(() => { localStorage.setItem('cursus:currentIds', JSON.stringify([...currentIds])); }, [currentIds]);
   useEffect(() => { localStorage.setItem('cursus:hiddenAreas', JSON.stringify([...hiddenAreas])); }, [hiddenAreas]);
   useEffect(() => { localStorage.setItem('cursus:maxCredits', String(maxCredits)); }, [maxCredits]);
 
@@ -160,9 +191,17 @@ export default function App() {
     });
   }, [selectedId, takenIds]);
 
+  const currentStats = useMemo(() => {
+    const current = allCourses.filter((c) => currentIds.has(c.id));
+    return {
+      count: current.length,
+      credits: current.reduce((s, c) => s + c.credits, 0),
+    };
+  }, [currentIds]);
+
   const handleHeaderSemesterClick = useCallback(
     (headerId: string) => {
-      if (!markMode) return;
+      if (markMode === 'none') return;
       let semCourses: typeof allCourses;
       if (headerId.startsWith('header-orig-')) {
         const sem = parseInt(headerId.replace('header-orig-', ''));
@@ -174,18 +213,31 @@ export default function App() {
       } else {
         return;
       }
-      setTakenIds((prev) => {
-        const next = new Set(prev);
-        const allTaken = semCourses.every((c) => next.has(c.id));
-        for (const c of semCourses) {
-          if (allTaken) next.delete(c.id);
-          else next.add(c.id);
-        }
-        return next;
-      });
+      if (markMode === 'taken') {
+        setTakenIds((prev) => {
+          const next = new Set(prev);
+          const allTaken = semCourses.every((c) => next.has(c.id));
+          for (const c of semCourses) {
+            if (allTaken) next.delete(c.id);
+            else next.add(c.id);
+          }
+          return next;
+        });
+      } else if (markMode === 'current') {
+        setCurrentIds((prev) => {
+          const next = new Set(prev);
+          const eligible = semCourses.filter((c) => !takenIds.has(c.id));
+          const allCurrent = eligible.every((c) => next.has(c.id));
+          for (const c of eligible) {
+            if (allCurrent) next.delete(c.id);
+            else next.add(c.id);
+          }
+          return next;
+        });
+      }
       setPlan(null);
     },
-    [markMode, plan],
+    [markMode, plan, takenIds],
   );
 
   // ── Plan summary stats ─────────────────────────────────────────────────────
@@ -237,7 +289,7 @@ export default function App() {
     >
       {/* ── Top header ─────────────────────────────────────────────────────── */}
       <header
-        className={markMode ? 'app-header app-header--mark-mode' : 'app-header'}
+        className={markMode !== 'none' ? 'app-header app-header--mark-mode' : 'app-header'}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -262,7 +314,7 @@ export default function App() {
         <div style={{ flex: 1 }} />
 
         {/* Hint (shown only when no special mode active) */}
-        {!markMode && !plan && (
+        {markMode === 'none' && !plan && (
           <p style={{ margin: 0, fontSize: 12, color: '#cbd5e1', flexShrink: 0 }}>
             Clic en nodo → muestra{' '}
             <span style={{ color: '#60a5fa' }}>prereqs</span> /{' '}
@@ -270,10 +322,15 @@ export default function App() {
           </p>
         )}
 
-        {/* Mark-mode hint */}
-        {markMode && (
+        {/* Mark-mode hints */}
+        {markMode === 'taken' && (
           <p style={{ margin: 0, fontSize: 12, color: '#fbbf24', flexShrink: 0 }}>
             ✎ Haz clic en los cursos que ya tomaste
+          </p>
+        )}
+        {markMode === 'current' && (
+          <p style={{ margin: 0, fontSize: 12, color: '#60a5fa', flexShrink: 0 }}>
+            ► Haz clic en los cursos que estás tomando ahora
           </p>
         )}
 
@@ -289,18 +346,33 @@ export default function App() {
         {/* Action buttons */}
         <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <HeaderBtn
-            onClick={toggleMarkMode}
-            active={markMode}
+            onClick={toggleMarkTaken}
+            active={markMode === 'taken'}
             color="#fbbf24"
             title={
-              markMode
+              markMode === 'taken'
                 ? `Marcando tomadas (${takenIds.size})`
                 : takenIds.size > 0
                 ? `Tomadas: ${takenIds.size} (clic para editar)`
                 : 'Marcar materias tomadas'
             }
           >
-            ✓ {markMode ? 'Salir de modo marcar' : `Marcar tomadas${takenIds.size > 0 ? ` (${takenIds.size})` : ''}`}
+            ✓ {markMode === 'taken' ? 'Salir' : `Tomadas${takenIds.size > 0 ? ` (${takenIds.size})` : ''}`}
+          </HeaderBtn>
+
+          <HeaderBtn
+            onClick={toggleMarkCurrent}
+            active={markMode === 'current'}
+            color="#60a5fa"
+            title={
+              markMode === 'current'
+                ? `Marcando en curso (${currentIds.size})`
+                : currentIds.size > 0
+                ? `En curso: ${currentIds.size} (clic para editar)`
+                : 'Marcar materias del semestre actual'
+            }
+          >
+            ► {markMode === 'current' ? 'Salir' : `En curso${currentIds.size > 0 ? ` (${currentIds.size})` : ''}`}
           </HeaderBtn>
 
           {takenIds.size > 0 && (
@@ -364,7 +436,7 @@ export default function App() {
             📅 Generar plan
           </HeaderBtn>
 
-          {(takenIds.size > 0 || plan) && (
+          {(takenIds.size > 0 || currentIds.size > 0 || plan) && (
             <HeaderBtn
               onClick={handleReset}
               active={false}
@@ -467,6 +539,7 @@ export default function App() {
               { color: '#60a5fa', border: '#2563eb', label: 'Prerrequisito' },
               { color: '#f87171', border: '#dc2626', label: 'Dependiente' },
               { color: '#16a34a', border: '#15803d', label: 'Ya tomada' },
+              { color: '#3b82f6', border: '#1d4ed8', label: 'En curso' },
             ].map(({ color, border, label }) => (
               <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 3, background: color, border: `1px solid ${border}`, flexShrink: 0 }} />
@@ -479,6 +552,15 @@ export default function App() {
             </div>
           </div>
 
+          {/* Current-semester stats (when courses are marked) */}
+          {currentIds.size > 0 && !plan && (
+            <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155', background: '#0d1e3a' }}>
+              <SectionTitle color="#93c5fd">En curso</SectionTitle>
+              <InfoRow label="Materias" value={`${currentStats.count}`} />
+              <InfoRow label="Créditos" value={`${currentStats.credits}`} />
+            </div>
+          )}
+
           {/* Taken stats (when courses are marked) */}
           {takenIds.size > 0 && !plan && (
             <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155', background: '#0f2b1a' }}>
@@ -487,7 +569,7 @@ export default function App() {
               <InfoRow label="Créditos" value={`${takenStats.credits}`} />
               <InfoRow
                 label="Por tomar"
-                value={`${allCourses.length - takenStats.count} materias`}
+                value={`${allCourses.length - takenStats.count - currentStats.count} materias`}
               />
               <button
                 onClick={handleGeneratePlan}
@@ -590,7 +672,8 @@ export default function App() {
             descendants={descendants}
             hiddenAreas={hiddenAreas}
             takenIds={takenIds}
-            markMode={markMode}
+            currentIds={currentIds}
+            markMode={markMode !== 'none'}
             hideTaken={hideTaken}
             plan={plan}
             searchMatchIds={searchMatchIds}
@@ -600,7 +683,7 @@ export default function App() {
         </main>
 
         {/* ── Course detail panel (only in view mode) ─────────────────────── */}
-        {selectedCourse && !markMode && (
+        {selectedCourse && markMode === 'none' && (
           <DetailPanel
             course={selectedCourse}
             ancestors={ancestors}

@@ -75,6 +75,7 @@ function makeHeaderNode(
 function buildHeaderNodes(
   plan: ScheduledSemester[] | null,
   takenCount: number,
+  currentCount: number,
   markMode: boolean,
 ): Node[] {
   if (plan) {
@@ -84,10 +85,22 @@ function buildHeaderNodes(
       headers.push(
         makeHeaderNode(
           'header-tomadas',
-          -COL_WIDTH,
+          -2 * COL_WIDTH,
           '✓ Tomadas',
           `${takenCount} materia${takenCount > 1 ? 's' : ''}`,
-          false, // Tomadas header is never clickable
+          false,
+        ),
+      );
+    }
+
+    if (currentCount > 0) {
+      headers.push(
+        makeHeaderNode(
+          'header-encurso',
+          -COL_WIDTH,
+          '► En curso',
+          `${currentCount} materia${currentCount > 1 ? 's' : ''}`,
+          false,
         ),
       );
     }
@@ -152,18 +165,22 @@ function makeLaneNode(id: string, colX: number, index: number, height: number): 
 function buildLaneNodes(
   plan: ScheduledSemester[] | null,
   takenCount: number,
+  currentCount: number,
   hideTaken: boolean,
 ): Node[] {
   if (plan) {
     const lanes: Node[] = [];
     if (takenCount > 0 && !hideTaken) {
-      lanes.push(makeLaneNode('lane-tomadas', -COL_WIDTH, 0, laneHeight(takenCount)));
+      lanes.push(makeLaneNode('lane-tomadas', -2 * COL_WIDTH, 0, laneHeight(takenCount)));
+    }
+    if (currentCount > 0) {
+      lanes.push(makeLaneNode('lane-encurso', -COL_WIDTH, 1, laneHeight(currentCount)));
     }
     for (const s of plan) {
       lanes.push(makeLaneNode(
         `lane-plan-${s.semester}`,
         (s.semester - 1) * COL_WIDTH,
-        s.semester,
+        s.semester + 1,
         laneHeight(s.courses.length),
       ));
     }
@@ -190,6 +207,7 @@ interface GraphProps {
   descendants: Set<string>;
   hiddenAreas: Set<AreaType>;
   takenIds: Set<string>;
+  currentIds: Set<string>;
   markMode: boolean;
   hideTaken: boolean;
   plan: PlanResult | null;
@@ -204,6 +222,7 @@ function GraphInner({
   descendants,
   hiddenAreas,
   takenIds,
+  currentIds,
   markMode,
   hideTaken,
   plan,
@@ -237,6 +256,7 @@ function GraphInner({
         descendants,
         hiddenAreas,
         takenIds,
+        currentIds,
         markMode,
         plannedSemesterMap,
         showPlan,
@@ -245,12 +265,12 @@ function GraphInner({
         handleSelect,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedId, ancestors, descendants, hiddenAreas, takenIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect],
+    [selectedId, ancestors, descendants, hiddenAreas, takenIds, currentIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect],
   );
 
   const headerNodes = useMemo(
-    () => buildHeaderNodes(plan?.semesters ?? null, takenIds.size, markMode),
-    [plan, takenIds.size, markMode],
+    () => buildHeaderNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, markMode),
+    [plan, takenIds.size, currentIds.size, markMode],
   );
 
   const handleNodeClick = useCallback(
@@ -263,8 +283,8 @@ function GraphInner({
   );
 
   const laneNodes = useMemo(
-    () => buildLaneNodes(plan?.semesters ?? null, takenIds.size, hideTaken),
-    [plan, takenIds.size, hideTaken],
+    () => buildLaneNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken),
+    [plan, takenIds.size, currentIds.size, hideTaken],
   );
 
   const allNodes = useMemo(
@@ -275,7 +295,8 @@ function GraphInner({
   const translateExtent = useMemo((): [[number, number], [number, number]] => {
     const pad = 80;
     const hasTomadas = plan !== null && takenIds.size > 0 && !hideTaken;
-    const xMin = (hasTomadas ? -COL_WIDTH : 0) - pad;
+    const hasCurrent = plan !== null && currentIds.size > 0;
+    const xMin = (hasTomadas ? -2 * COL_WIDTH : hasCurrent ? -COL_WIDTH : 0) - pad;
     const numSemCols = plan ? plan.semesters.length : 8;
     const xMax = (numSemCols - 1) * COL_WIDTH + NODE_WIDTH + pad;
     // compute y based on actual max courses per column
@@ -348,6 +369,7 @@ function GraphInner({
             const d = node.data as Partial<CourseNodeData>;
             if (d.course) {
               if (d.taken) return '#14532d';
+              if (d.current) return '#1c3a6e';
               return AREA_META[d.course.area].bg;
             }
             return '#475569';
