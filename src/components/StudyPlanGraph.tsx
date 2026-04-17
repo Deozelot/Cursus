@@ -28,9 +28,38 @@ const LaneNode = memo(() => (
   <div style={{ width: '100%', height: '100%', pointerEvents: 'none' }} />
 ));
 
+const GhostNode = memo(() => (
+  <div style={{
+    width: '100%', height: '100%',
+    border: '2px dashed rgba(255,255,255,0.22)',
+    borderRadius: 7,
+    background: 'rgba(255,255,255,0.04)',
+    pointerEvents: 'none',
+    boxSizing: 'border-box',
+  }} />
+));
+
+const PlaceholderNode = memo(() => (
+  <div style={{
+    width: '100%', height: '100%',
+    border: '2px dashed #a78bfa',
+    borderRadius: 7,
+    background: 'rgba(167,139,250,0.08)',
+    pointerEvents: 'none',
+    boxSizing: 'border-box',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+  }}>
+    <span style={{ color: '#a78bfa', fontSize: 13, fontWeight: 600, opacity: 0.8, userSelect: 'none' }}>
+      soltar aquí
+    </span>
+  </div>
+));
+
 const nodeTypes: NodeTypes = {
-  course: CourseNode as NodeTypes[string],
-  lane: LaneNode as NodeTypes[string],
+  course:      CourseNode      as NodeTypes[string],
+  lane:        LaneNode        as NodeTypes[string],
+  ghost:       GhostNode       as NodeTypes[string],
+  placeholder: PlaceholderNode as NodeTypes[string],
 };
 
 // ── Semester header node builders ─────────────────────────────────────────────
@@ -240,6 +269,8 @@ function GraphInner({
   const nodesInitialized = useNodesInitialized();
   const initialFitDone = useRef(false);
   const prevShowPlan = useRef(false);
+  const draggingInfo = useRef<{ id: string; originalPos: { x: number; y: number } } | null>(null);
+  const currentHoverSem = useRef<number | null>(null);
 
   const handleSelect = useCallback(
     (id: string) => onSelectCourse(selectedId === id ? null : id),
@@ -290,17 +321,6 @@ function GraphInner({
     [markMode, onHeaderSemesterClick],
   );
 
-  const handleNodeDragStop = useCallback(
-    (_: unknown, node: Node) => {
-      if (!dragDropMode || node.type !== 'course' || !onCourseDrop || !plan) return;
-      const maxSem = plan.semesters.length;
-      const rawSem = Math.round((node.position.x - NODE_X_OFFSET) / COL_WIDTH) + 1;
-      const targetSem = Math.max(1, Math.min(maxSem, rawSem));
-      onCourseDrop(node.id, targetSem);
-    },
-    [dragDropMode, onCourseDrop, plan],
-  );
-
   const laneNodes = useMemo(
     () => buildLaneNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken),
     [plan, takenIds.size, currentIds.size, hideTaken],
@@ -336,6 +356,96 @@ function GraphInner({
   const [nodes, setNodes, onNodesChange] = useNodesState(allNodes);
   const [edgeState, setEdges, onEdgesChange] = useEdgesState<Edge>(courseEdges);
 
+  const courseCountInSem = useCallback((semNumber: number, excludeId: string): number => {
+    if (!plan) return 0;
+    const sem = plan.semesters.find((s) => s.semester === semNumber);
+    return sem ? sem.courses.filter((c) => c.id !== excludeId).length : 0;
+  }, [plan]);
+
+  const handleNodeDragStart = useCallback((_: unknown, node: Node) => {
+    if (!dragDropMode || node.type !== 'course') return;
+    draggingInfo.current = { id: node.id, originalPos: { x: node.position.x, y: node.position.y } };
+    currentHoverSem.current = null;
+    setNodes((prev) => [
+      ...prev,
+      {
+        id: 'ghost-origin',
+        type: 'ghost',
+        position: { x: node.position.x, y: node.position.y },
+        data: {},
+        style: { width: NODE_WIDTH, height: NODE_HEIGHT },
+        draggable: false,
+        selectable: false,
+        focusable: false,
+        zIndex: -1,
+      } as Node,
+    ]);
+  }, [dragDropMode, setNodes]);
+
+  const handleNodeDrag = useCallback((_: unknown, node: Node) => {
+    if (!dragDropMode || !draggingInfo.current || !plan) return;
+    const maxSem = plan.semesters.length;
+    const rawSem = Math.round((node.position.x - NODE_X_OFFSET) / COL_WIDTH) + 1;
+    const hoverSem = rawSem >= 1 && rawSem <= maxSem ? rawSem : null;
+
+    if (hoverSem === currentHoverSem.current) return;
+    currentHoverSem.current = hoverSem;
+
+    setNodes((prev) => {
+      const base = prev.filter((n) => n.id !== 'placeholder-preview');
+      if (hoverSem === null) return base;
+
+      const insertIdx = courseCountInSem(hoverSem, draggingInfo.current!.id);
+      const placeholderX = (hoverSem - 1) * COL_WIDTH + NODE_X_OFFSET;
+      const placeholderY = HEADER_Y + insertIdx * ROW_HEIGHT;
+
+      const withLane = base.map((n) => {
+        if (n.id !== `lane-plan-${hoverSem}`) return n;
+        const needed = HEADER_Y + insertIdx * ROW_HEIGHT + NODE_HEIGHT + LANE_BOTTOM_PAD;
+        const current = (n.style?.height as number) ?? 0;
+        return needed > current ? { ...n, style: { ...n.style, height: needed } } : n;
+      });
+
+      return [
+        ...withLane,
+        {
+          id: 'placeholder-preview',
+          type: 'placeholder',
+          position: { x: placeholderX, y: placeholderY },
+          data: {},
+          style: { width: NODE_WIDTH, height: NODE_HEIGHT },
+          draggable: false,
+          selectable: false,
+          focusable: false,
+          zIndex: 5,
+        } as Node,
+      ];
+    });
+  }, [dragDropMode, plan, setNodes, courseCountInSem]);
+
+  const handleNodeDragStop = useCallback((_: unknown, node: Node) => {
+    if (!dragDropMode || node.type !== 'course' || !onCourseDrop || !plan) return;
+    const info = draggingInfo.current;
+    draggingInfo.current = null;
+    currentHoverSem.current = null;
+
+    const maxSem = plan.semesters.length;
+    const rawSem = Math.round((node.position.x - NODE_X_OFFSET) / COL_WIDTH) + 1;
+    const isValid = rawSem >= 1 && rawSem <= maxSem;
+
+    setNodes((prev) => {
+      const cleaned = prev.filter((n) => n.id !== 'ghost-origin' && n.id !== 'placeholder-preview');
+      if (!isValid && info) {
+        return cleaned.map((n) =>
+          n.id === node.id ? { ...n, position: info.originalPos } : n,
+        );
+      }
+      return cleaned;
+    });
+
+    if (isValid) onCourseDrop(node.id, rawSem);
+  }, [dragDropMode, onCourseDrop, plan, setNodes]);
+
   useEffect(() => {
     setNodes([...laneNodes, ...headerNodes, ...(courseNodes as Node[])]);
   }, [courseNodes, headerNodes, laneNodes, setNodes]);
@@ -370,6 +480,8 @@ function GraphInner({
         onEdgesChange={onEdgesChange}
         onPaneClick={() => onSelectCourse(null)}
         onNodeClick={handleNodeClick}
+        onNodeDragStart={handleNodeDragStart}
+        onNodeDrag={handleNodeDrag}
         onNodeDragStop={handleNodeDragStop}
         nodesConnectable={false}
         translateExtent={translateExtent}
