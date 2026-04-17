@@ -153,6 +153,8 @@ export function buildGraph(
   hideTaken: boolean,
   searchMatchIds: Set<string> | null,
   onSelect: (id: string) => void,
+  violatingIds: Set<string> = new Set(),
+  dragDropMode = false,
 ): { nodes: CourseFlowNode[]; edges: Edge[] } {
   const positions = computePositions(courses, {
     takenIds,
@@ -206,10 +208,12 @@ export function buildGraph(
           current,
           markMode,
           plannedSemester,
+          violation: violatingIds.has(course.id),
+          dragDropMode,
           onSelect,
         },
         style: { width: NODE_WIDTH, height: NODE_HEIGHT },
-        draggable: false,
+        draggable: dragDropMode && !taken,
       };
     });
 

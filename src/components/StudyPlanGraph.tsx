@@ -15,7 +15,7 @@ import type { Node, Edge, NodeTypes } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import CourseNode from './CourseNode';
-import { buildGraph, COL_WIDTH, NODE_WIDTH, NODE_HEIGHT, ROW_HEIGHT, HEADER_Y } from '../utils/graph';
+import { buildGraph, COL_WIDTH, NODE_WIDTH, NODE_HEIGHT, NODE_X_OFFSET, ROW_HEIGHT, HEADER_Y } from '../utils/graph';
 import { courses as allCourses } from '../data/courses';
 import type { AreaType, CourseNodeData } from '../types';
 import { AREA_META } from '../types';
@@ -214,6 +214,9 @@ interface GraphProps {
   searchMatchIds: Set<string> | null;
   onSelectCourse: (id: string | null) => void;
   onHeaderSemesterClick: (headerId: string) => void;
+  dragDropMode?: boolean;
+  violatingIds?: Set<string>;
+  onCourseDrop?: (courseId: string, targetSemester: number) => void;
 }
 
 function GraphInner({
@@ -229,6 +232,9 @@ function GraphInner({
   searchMatchIds,
   onSelectCourse,
   onHeaderSemesterClick,
+  dragDropMode = false,
+  violatingIds = new Set(),
+  onCourseDrop,
 }: GraphProps) {
   const { fitView } = useReactFlow();
   const nodesInitialized = useNodesInitialized();
@@ -263,9 +269,11 @@ function GraphInner({
         hideTaken,
         searchMatchIds,
         handleSelect,
+        violatingIds,
+        dragDropMode,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedId, ancestors, descendants, hiddenAreas, takenIds, currentIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect],
+    [selectedId, ancestors, descendants, hiddenAreas, takenIds, currentIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect, violatingIds, dragDropMode],
   );
 
   const headerNodes = useMemo(
@@ -280,6 +288,17 @@ function GraphInner({
       }
     },
     [markMode, onHeaderSemesterClick],
+  );
+
+  const handleNodeDragStop = useCallback(
+    (_: unknown, node: Node) => {
+      if (!dragDropMode || node.type !== 'course' || !onCourseDrop || !plan) return;
+      const maxSem = plan.semesters.length;
+      const rawSem = Math.round((node.position.x - NODE_X_OFFSET) / COL_WIDTH) + 1;
+      const targetSem = Math.max(1, Math.min(maxSem, rawSem));
+      onCourseDrop(node.id, targetSem);
+    },
+    [dragDropMode, onCourseDrop, plan],
   );
 
   const laneNodes = useMemo(
@@ -351,6 +370,7 @@ function GraphInner({
         onEdgesChange={onEdgesChange}
         onPaneClick={() => onSelectCourse(null)}
         onNodeClick={handleNodeClick}
+        onNodeDragStop={handleNodeDragStop}
         nodesConnectable={false}
         translateExtent={translateExtent}
         minZoom={0.1}
