@@ -323,6 +323,17 @@ function GraphInner({
     [markMode, onHeaderSemesterClick],
   );
 
+  const handleNodeDragStop = useCallback(
+    (_: unknown, node: Node) => {
+      if (!dragDropMode || node.type !== 'course' || !onCourseDrop || !plan) return;
+      const maxSem = plan.semesters.length;
+      const rawSem = Math.round((node.position.x - NODE_X_OFFSET) / COL_WIDTH) + 1;
+      const targetSem = Math.max(1, Math.min(maxSem, rawSem));
+      onCourseDrop(node.id, targetSem);
+    },
+    [dragDropMode, onCourseDrop, plan],
+  );
+
   const laneNodes = useMemo(
     () => buildLaneNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken),
     [plan, takenIds.size, currentIds.size, hideTaken],
