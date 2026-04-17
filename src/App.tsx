@@ -7,6 +7,34 @@ import type { PlanResult, ScheduledSemester } from './utils/scheduler';
 import { AREA_META, AREA_ORDER } from './types';
 import type { AreaType, Course } from './types';
 
+function computeViolations(
+  semesters: ScheduledSemester[],
+  takenIds: Set<string>,
+  currentIds: Set<string>,
+): Set<string> {
+  const semesterOf = new Map<string, number>();
+  for (const sem of semesters) {
+    for (const course of sem.courses) {
+      semesterOf.set(course.id, sem.semester);
+    }
+  }
+  const violations = new Set<string>();
+  for (const sem of semesters) {
+    for (const course of sem.courses) {
+      const s = sem.semester;
+      for (const prereqId of course.prerequisites) {
+        if (takenIds.has(prereqId) || currentIds.has(prereqId)) continue;
+        const prereqSem = semesterOf.get(prereqId);
+        if (prereqSem === undefined || prereqSem >= s) {
+          violations.add(course.id);
+          break;
+        }
+      }
+    }
+  }
+  return violations;
+}
+
 export default function App() {
   // ── Core UI state ──────────────────────────────────────────────────────────
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -53,6 +81,8 @@ export default function App() {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
+  const [dragDropMode, setDragDropMode] = useState(false);
+  const [customSemesters, setCustomSemesters] = useState<ScheduledSemester[] | null>(null);
 
   // ── Derived ────────────────────────────────────────────────────────────────
   const selectedCourse = useMemo(
@@ -72,6 +102,17 @@ export default function App() {
   );
 
   const courseMap = useMemo(() => new Map(allCourses.map((c) => [c.id, c])), []);
+
+  const displayPlan = useMemo(() => {
+    if (!plan) return null;
+    if (customSemesters) return { ...plan, semesters: customSemesters };
+    return plan;
+  }, [plan, customSemesters]);
+
+  const violatingIds = useMemo(() => {
+    if (!customSemesters || !dragDropMode) return new Set<string>();
+    return computeViolations(customSemesters, takenIds, currentIds);
+  }, [customSemesters, dragDropMode, takenIds, currentIds]);
 
   // ── Event handlers ─────────────────────────────────────────────────────────
 
@@ -135,6 +176,8 @@ export default function App() {
     setCopyStatus('idle');
     const generated = generatePlan(allCourses, takenIds, currentIds, maxCredits);
     setPlan(generated);
+    setCustomSemesters(generated.semesters);
+    setDragDropMode(false);
     setMarkMode('none');
     setSelectedId(null);
     setSearchQuery('');
@@ -145,6 +188,8 @@ export default function App() {
     setTakenIds(new Set());
     setCurrentIds(new Set());
     setPlan(null);
+    setCustomSemesters(null);
+    setDragDropMode(false);
     setMarkMode('none');
     setSelectedId(null);
     setHideTaken(false);
@@ -152,8 +197,8 @@ export default function App() {
   }, []);
 
   const handleCopyPlan = useCallback(async () => {
-    if (!plan) return;
-    const text = plan.semesters
+    if (!displayPlan) return;
+    const text = displayPlan.semesters
       .map((sem) => `Semestre ${sem.semester} (${sem.totalCredits} cr): ${sem.courses.map((c) => c.code).join(', ')}`)
       .join('\n');
     try {
@@ -163,7 +208,7 @@ export default function App() {
       setCopyStatus('error');
     }
     setTimeout(() => setCopyStatus('idle'), 2000);
-  }, [plan]);
+  }, [displayPlan]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -186,6 +231,33 @@ export default function App() {
   useEffect(() => { localStorage.setItem('cursus:currentIds', JSON.stringify([...currentIds])); }, [currentIds]);
   useEffect(() => { localStorage.setItem('cursus:hiddenAreas', JSON.stringify([...hiddenAreas])); }, [hiddenAreas]);
   useEffect(() => { localStorage.setItem('cursus:maxCredits', String(maxCredits)); }, [maxCredits]);
+
+  const handleCourseDrop = useCallback((courseId: string, targetSem: number) => {
+    setCustomSemesters((prev) => {
+      if (!prev) return prev;
+      const course = allCourses.find((c) => c.id === courseId);
+      if (!course) return prev;
+      const updated = prev.map((sem) => {
+        const filtered = sem.courses.filter((c) => c.id !== courseId);
+        return { ...sem, courses: filtered, totalCredits: filtered.reduce((s, c) => s + c.credits, 0) };
+      });
+      const targetIdx = updated.findIndex((s) => s.semester === targetSem);
+      if (targetIdx === -1) return prev;
+      const newCourses = [...updated[targetIdx].courses, course];
+      updated[targetIdx] = { ...updated[targetIdx], courses: newCourses, totalCredits: newCourses.reduce((s, c) => s + c.credits, 0) };
+      return updated;
+    });
+  }, []);
+
+  const handleEnterDragDrop = useCallback(() => {
+    setDragDropMode(true);
+    setMarkMode('none');
+    setSelectedId(null);
+  }, []);
+
+  const handleExitDragDrop = useCallback(() => {
+    setDragDropMode(false);
+  }, []);
 
   const toggleHideTaken = useCallback(() => {
     setHideTaken((v) => {
@@ -254,17 +326,17 @@ export default function App() {
 
   // ── Plan summary stats ─────────────────────────────────────────────────────
   const planStats = useMemo(() => {
-    if (!plan) return null;
-    const totalCr = plan.semesters.reduce((s, sem) => s + sem.totalCredits, 0);
+    if (!displayPlan) return null;
+    const totalCr = displayPlan.semesters.reduce((s, sem) => s + sem.totalCredits, 0);
     const remaining = allCourses.filter((c) => !takenIds.has(c.id)).length;
-    return { semesters: plan.semesters.length, totalCr, remaining };
-  }, [plan, takenIds]);
+    return { semesters: displayPlan.semesters.length, totalCr, remaining };
+  }, [displayPlan, takenIds]);
 
   const scheduleWarning = useMemo((): string | null => {
-    if (!plan || plan.unscheduled.length === 0) return null;
-    const count = plan.unscheduled.length;
-    return `${count} materia${count > 1 ? 's' : ''} no pudo${count > 1 ? 'n' : ''} programarse (ciclo de prereqs): ${plan.unscheduled.map((c) => c.code).join(', ')}`;
-  }, [plan]);
+    if (!displayPlan || displayPlan.unscheduled.length === 0) return null;
+    const count = displayPlan.unscheduled.length;
+    return `${count} materia${count > 1 ? 's' : ''} no pudo${count > 1 ? 'n' : ''} programarse (ciclo de prereqs): ${displayPlan.unscheduled.map((c) => c.code).join(', ')}`;
+  }, [displayPlan]);
 
   const searchMatchIds = useMemo((): Set<string> | null => {
     const q = searchQuery.trim().toLowerCase();
@@ -326,7 +398,7 @@ export default function App() {
         <div style={{ flex: 1 }} />
 
         {/* Hint (shown only when no special mode active) */}
-        {markMode === 'none' && !plan && (
+        {markMode === 'none' && !plan && !dragDropMode && (
           <p style={{ margin: 0, fontSize: 12, color: '#cbd5e1', flexShrink: 0 }}>
             Clic en nodo → muestra{' '}
             <span style={{ color: '#60a5fa' }}>prereqs</span> /{' '}
@@ -346,11 +418,21 @@ export default function App() {
           </p>
         )}
 
+        {/* Drag-drop mode hint */}
+        {dragDropMode && (
+          <p style={{ margin: 0, fontSize: 12, color: '#a78bfa', flexShrink: 0 }}>
+            ✦ Arrastra materias entre semestres para reorganizar
+            {violatingIds.size > 0 && (
+              <span style={{ color: '#fb923c' }}>{' '}· ⚠ {violatingIds.size} con prereq inválido</span>
+            )}
+          </p>
+        )}
+
         {/* Plan hint */}
-        {plan && (
+        {displayPlan && !dragDropMode && (
           <p style={{ margin: 0, fontSize: 11, color: scheduleWarning ? '#fb923c' : '#34d399', flexShrink: 0 }}>
             {scheduleWarning
-              ? `⚠ Plan parcial — ${plan.unscheduled.length} materia${plan.unscheduled.length > 1 ? 's' : ''} sin programar`
+              ? `⚠ Plan parcial — ${displayPlan.unscheduled.length} materia${displayPlan.unscheduled.length > 1 ? 's' : ''} sin programar`
               : `✓ Plan generado — ${planStats!.semesters} sem · ${planStats!.totalCr} cr restantes`}
           </p>
         )}
@@ -442,11 +524,33 @@ export default function App() {
             onClick={handleGeneratePlan}
             active={false}
             color="#34d399"
-            disabled={false}
+            disabled={dragDropMode}
             title={`Genera el horario óptimo (máx ${maxCredits} cr/semestre)`}
           >
             📅 Generar plan
           </HeaderBtn>
+
+          {plan && !dragDropMode && (
+            <HeaderBtn
+              onClick={handleEnterDragDrop}
+              active={false}
+              color="#a78bfa"
+              title="Reorganiza el plan arrastrando materias entre semestres"
+            >
+              ✏ Editar plan
+            </HeaderBtn>
+          )}
+
+          {dragDropMode && (
+            <HeaderBtn
+              onClick={handleExitDragDrop}
+              active={true}
+              color="#a78bfa"
+              title="Salir del modo de edición"
+            >
+              ✓ Listo
+            </HeaderBtn>
+          )}
 
           {(takenIds.size > 0 || currentIds.size > 0 || plan) && (
             <HeaderBtn
@@ -572,6 +676,12 @@ export default function App() {
                   <span style={{ width: 12, height: 12, border: '1.5px dashed #ffffffaa', borderRadius: 3, flexShrink: 0 }} />
                   <span style={{ fontSize: 11, color: '#94a3b8' }}>Electiva</span>
                 </div>
+                {dragDropMode && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
+                    <span style={{ width: 12, height: 12, borderRadius: 3, background: '#ef4444', border: '1px solid #dc2626', flexShrink: 0 }} />
+                    <span style={{ fontSize: 11, color: '#fca5a5' }}>Prereq inválido</span>
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -637,15 +747,15 @@ export default function App() {
           )}
 
           {/* Generated plan summary */}
-          {plan && (
+          {displayPlan && (
             <div style={{ borderBottom: '1px solid #1e4027', background: '#0f2b1a' }}>
               <div style={{ padding: '8px 12px' }}>
                 <SectionTitle
-                  color={scheduleWarning ? '#fb923c' : '#34d399'}
+                  color={scheduleWarning ? '#fb923c' : dragDropMode ? '#a78bfa' : '#34d399'}
                   collapsed={collapsedSections.has('plan')}
                   onToggle={() => toggleSection('plan')}
                 >
-                  Plan generado
+                  {dragDropMode ? 'Plan — editando' : 'Plan generado'}
                 </SectionTitle>
                 {!collapsedSections.has('plan') && (
                   <>
@@ -653,6 +763,23 @@ export default function App() {
                     <InfoRow label="Créditos rest." value={`${planStats!.totalCr}`} />
                     <InfoRow label="Materias rest." value={`${planStats!.remaining}`} />
                     <InfoRow label="Máx/semestre" value={`${maxCredits} cr`} />
+                    {dragDropMode && violatingIds.size > 0 && (
+                      <div
+                        role="alert"
+                        style={{
+                          marginTop: 8,
+                          padding: '6px 8px',
+                          background: '#450a0a',
+                          border: '1px solid #b91c1c',
+                          borderRadius: 5,
+                          fontSize: 10,
+                          color: '#fca5a5',
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        ⚠ {violatingIds.size} materia{violatingIds.size > 1 ? 's' : ''} con prereq inválido
+                      </div>
+                    )}
                     {scheduleWarning && (
                       <div
                         role="alert"
@@ -694,8 +821,8 @@ export default function App() {
               {/* Semester list — shown when plan section is not collapsed */}
               {!collapsedSections.has('plan') && (
                 <div style={{ padding: '0 0 6px' }}>
-                  {plan.semesters.map((sem) => (
-                    <PlanSemesterRow key={sem.semester} sem={sem} courseMap={courseMap} />
+                  {displayPlan.semesters.map((sem) => (
+                    <PlanSemesterRow key={sem.semester} sem={sem} courseMap={courseMap} violatingIds={violatingIds} />
                   ))}
                 </div>
               )}
@@ -703,7 +830,7 @@ export default function App() {
           )}
 
           {/* Stats */}
-          {!plan && (
+          {!displayPlan && (
             <div style={{ padding: '8px 12px' }}>
               <SectionTitle
                 collapsed={collapsedSections.has('stats')}
@@ -739,10 +866,13 @@ export default function App() {
             currentIds={currentIds}
             markMode={markMode !== 'none'}
             hideTaken={hideTaken}
-            plan={plan}
+            plan={displayPlan}
             searchMatchIds={searchMatchIds}
             onSelectCourse={handleSelectCourse}
             onHeaderSemesterClick={handleHeaderSemesterClick}
+            dragDropMode={dragDropMode}
+            violatingIds={violatingIds}
+            onCourseDrop={handleCourseDrop}
           />
         </main>
 
@@ -874,11 +1004,14 @@ const PLAN_SEM_COLORS = [
 function PlanSemesterRow({
   sem,
   courseMap,
+  violatingIds = new Set(),
 }: {
   sem: ScheduledSemester;
   courseMap: Map<string, Course>;
+  violatingIds?: Set<string>;
 }) {
   const color = PLAN_SEM_COLORS[(sem.semester - 1) % PLAN_SEM_COLORS.length];
+  const semViolations = sem.courses.filter((c) => violatingIds.has(c.id)).length;
   return (
     <div
       style={{
@@ -894,31 +1027,31 @@ function PlanSemesterRow({
           marginBottom: 4,
         }}
       >
-        <span
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            color,
-          }}
-        >
+        <span style={{ fontSize: 11, fontWeight: 700, color }}>
           Semestre {sem.semester}
         </span>
-        <span
-          style={{
-            background: `${color}22`,
-            border: `1px solid ${color}55`,
-            borderRadius: 10,
-            fontSize: 10,
-            color,
-            padding: '1px 6px',
-          }}
-        >
-          {sem.totalCredits} cr
-        </span>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          {semViolations > 0 && (
+            <span style={{ fontSize: 9, color: '#fca5a5', fontWeight: 700 }}>⚠{semViolations}</span>
+          )}
+          <span
+            style={{
+              background: `${color}22`,
+              border: `1px solid ${color}55`,
+              borderRadius: 10,
+              fontSize: 10,
+              color,
+              padding: '1px 6px',
+            }}
+          >
+            {sem.totalCredits} cr
+          </span>
+        </div>
       </div>
       {sem.courses.map((c) => {
         const course = courseMap.get(c.id);
         if (!course) return null;
+        const isViolating = violatingIds.has(c.id);
         return (
           <div
             key={c.id}
@@ -935,19 +1068,19 @@ function PlanSemesterRow({
                 width: 6,
                 height: 6,
                 borderRadius: 2,
-                background: AREA_META[course.area].bg,
+                background: isViolating ? '#ef4444' : AREA_META[course.area].bg,
                 flexShrink: 0,
               }}
             />
-            <span style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.3 }}>
-              <span style={{ color: '#cbd5e1', fontFamily: 'monospace', fontWeight: 600 }}>
+            <span style={{ fontSize: 10, color: isViolating ? '#fca5a5' : '#94a3b8', lineHeight: 1.3 }}>
+              <span style={{ color: isViolating ? '#fca5a5' : '#cbd5e1', fontFamily: 'monospace', fontWeight: 600 }}>
                 {course.code}
               </span>{' '}
               <span style={{ color: '#64748b' }}>·</span>{' '}
               {course.name}
             </span>
-            <span style={{ fontSize: 9, color: '#475569', marginLeft: 'auto', flexShrink: 0 }}>
-              {course.credits}cr
+            <span style={{ fontSize: 9, color: isViolating ? '#fca5a5' : '#475569', marginLeft: 'auto', flexShrink: 0 }}>
+              {isViolating ? '⚠' : `${course.credits}cr`}
             </span>
           </div>
         );

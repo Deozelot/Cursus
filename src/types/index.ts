@@ -34,6 +34,8 @@ export interface CourseNodeData extends Record<string, unknown> {
   current: boolean;        // student is taking this course in the current semester
   markMode: boolean;       // global flag: clicks toggle taken/current instead of highlighting
   plannedSemester: number | null; // semester assigned by the scheduler (null = no plan)
+  violation: boolean;      // course has a prerequisite in the same or later semester
+  dragDropMode: boolean;   // drag-and-drop plan editing is active
   onSelect: (id: string) => void;
 }
 
