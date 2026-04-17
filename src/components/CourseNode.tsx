@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import { AREA_META } from '../types';
@@ -18,12 +18,13 @@ function planSemColor(n: number) {
 function CourseNode({ data }: NodeProps<CourseFlowNode>) {
   const { course, highlight, dimmed, taken, markMode, plannedSemester, onSelect } = data;
   const meta = AREA_META[course.area];
+  const [hovered, setHovered] = useState(false);
 
   // ── Visual state resolution ────────────────────────────────────────────────
   let bg = meta.bg;
   let borderStyle = `1.5px solid ${meta.border}`;
   let boxShadow = '0 1px 4px rgba(0,0,0,0.35)';
-  let opacity = dimmed ? 0.28 : 1;
+  let opacity = dimmed ? 0.38 : 1;
 
   if (taken) {
     bg = '#14532d';
@@ -40,6 +41,10 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
 
   if (course.isElective && !taken) {
     borderStyle = '1.5px dashed #ffffffaa';
+  }
+
+  if (hovered && !highlight && !taken) {
+    boxShadow = '0 0 0 2px rgba(255,255,255,0.18), 0 2px 8px rgba(0,0,0,0.5)';
   }
 
   // In mark-mode, show a subtle ring on hover via cursor change (handled via CSS)
@@ -69,6 +74,8 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
 
       <div
         onClick={() => onSelect(course.id)}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
         style={{
           width: '100%',
           height: '100%',

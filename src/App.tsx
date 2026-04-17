@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import StudyPlanGraph from './components/StudyPlanGraph';
 import { courses as allCourses } from './data/courses';
 import { getAncestors, getDescendants } from './utils/graph';
@@ -92,6 +92,21 @@ export default function App() {
     setHideTaken(false);
   }, []);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (markMode) {
+          setMarkMode(false);
+          setSelectedId(null);
+        } else if (selectedId) {
+          setSelectedId(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [markMode, selectedId]);
+
   const toggleHideTaken = useCallback(() => {
     setHideTaken((v) => {
       if (!v && selectedId && takenIds.has(selectedId)) setSelectedId(null);
@@ -158,6 +173,7 @@ export default function App() {
     >
       {/* ── Top header ─────────────────────────────────────────────────────── */}
       <header
+        className={markMode ? 'app-header app-header--mark-mode' : 'app-header'}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -174,7 +190,7 @@ export default function App() {
           <h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>
             Cursus
           </h1>
-          <p style={{ margin: '1px 0 0', fontSize: 12, color: '#64748b' }}>
+          <p style={{ margin: '1px 0 0', fontSize: 12, color: '#94a3b8' }}>
             Ing. de Sistemas y Computación · Uniandes · 2026-20
           </p>
         </div>
@@ -183,7 +199,7 @@ export default function App() {
 
         {/* Hint (shown only when no special mode active) */}
         {!markMode && !plan && (
-          <p style={{ margin: 0, fontSize: 11, color: '#64748b', flexShrink: 0 }}>
+          <p style={{ margin: 0, fontSize: 11, color: '#94a3b8', flexShrink: 0 }}>
             Clic en nodo → muestra{' '}
             <span style={{ color: '#60a5fa' }}>prereqs</span> /{' '}
             <span style={{ color: '#f87171' }}>dependientes</span>
@@ -222,10 +238,13 @@ export default function App() {
           </HeaderBtn>
 
           {takenIds.size > 0 && (
-            <div
+            <button
               onClick={toggleHideTaken}
-              title={hideTaken ? 'Mostrar materias tomadas en el grafo' : 'Ocultar materias tomadas del grafo'}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexShrink: 0, userSelect: 'none' }}
+              role="switch"
+              aria-checked={hideTaken}
+              aria-label={hideTaken ? 'Mostrar materias tomadas en el grafo' : 'Ocultar materias tomadas del grafo'}
+              className="toggle-btn"
+              style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexShrink: 0, userSelect: 'none', background: 'none', border: 'none', padding: 0 }}
             >
               <div style={{
                 width: 30, height: 17, borderRadius: 9, position: 'relative',
@@ -242,13 +261,14 @@ export default function App() {
                 }} />
               </div>
               <span style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' }}>Ocultar tomadas</span>
-            </div>
+            </button>
           )}
 
           {/* Max credits input + generate plan */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-            <span style={{ fontSize: 11, color: '#64748b', whiteSpace: 'nowrap' }}>Máx cr/sem:</span>
+            <label htmlFor="max-credits-input" style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap', cursor: 'default' }}>Máx cr/sem:</label>
             <input
+              id="max-credits-input"
               type="number"
               value={maxCredits}
               min={1}
@@ -264,7 +284,6 @@ export default function App() {
                 fontWeight: 600,
                 padding: '4px 6px',
                 textAlign: 'center',
-                outline: 'none',
               }}
             />
           </div>
@@ -315,6 +334,7 @@ export default function App() {
                 <button
                   key={area}
                   onClick={() => toggleArea(area)}
+                  className="area-filter-btn"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -378,6 +398,7 @@ export default function App() {
               />
               <button
                 onClick={handleGeneratePlan}
+                className="generate-plan-btn"
                 style={{
                   marginTop: 8,
                   width: '100%',
@@ -404,7 +425,7 @@ export default function App() {
                 <InfoRow label="Semestres" value={`${planStats!.semesters}`} />
                 <InfoRow label="Créditos rest." value={`${planStats!.totalCr}`} />
                 <InfoRow label="Materias rest." value={`${planStats!.remaining}`} />
-                <InfoRow label="Máx/semestre" value="20 cr" />
+                <InfoRow label="Máx/semestre" value={`${maxCredits} cr`} />
               </div>
 
               {/* Scrollable semester list */}
@@ -488,6 +509,7 @@ function HeaderBtn({
       onClick={onClick}
       disabled={disabled}
       title={title}
+      className="header-btn"
       style={{
         background: active ? `${color}22` : '#0f172a',
         border: `1px solid ${active ? color : '#334155'}`,
@@ -507,7 +529,7 @@ function HeaderBtn({
   );
 }
 
-function SectionTitle({ children, color = '#64748b' }: { children: React.ReactNode; color?: string }) {
+function SectionTitle({ children, color = '#94a3b8' }: { children: React.ReactNode; color?: string }) {
   return (
     <p
       style={{
@@ -527,7 +549,7 @@ function SectionTitle({ children, color = '#64748b' }: { children: React.ReactNo
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
-      <span style={{ fontSize: 12, color: '#64748b' }}>{label}</span>
+      <span style={{ fontSize: 12, color: '#94a3b8' }}>{label}</span>
       <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>{value}</span>
     </div>
   );
@@ -591,6 +613,7 @@ function PlanSemesterRow({
         return (
           <div
             key={c.id}
+            className="plan-course-row"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -656,6 +679,7 @@ function DetailPanel({
 
   return (
     <aside
+      className="detail-panel"
       style={{
         width: 270,
         background: '#1e293b',
@@ -677,6 +701,8 @@ function DetailPanel({
       >
         <button
           onClick={onClose}
+          aria-label="Cerrar panel"
+          className="close-btn"
           style={{
             position: 'absolute', top: 8, right: 10,
             background: 'rgba(0,0,0,0.3)', border: 'none', borderRadius: '50%',
@@ -761,7 +787,7 @@ function Badge({ children }: { children: React.ReactNode }) {
 function DetailSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 12 }}>
-      <p style={{ margin: '0 0 5px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
+      <p style={{ margin: '0 0 5px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
         {title}
         <span style={{ background: '#334155', borderRadius: 8, padding: '0 5px', color: '#94a3b8' }}>{count}</span>
       </p>
@@ -775,6 +801,7 @@ function CourseChip({ course, color, taken, onClick }: { course: Course; color: 
   return (
     <button
       onClick={() => onClick(course.id)}
+      className="course-chip-btn"
       style={{
         display: 'flex', alignItems: 'center', gap: 6, width: '100%',
         background: taken ? '#0f2b1a' : '#0f172a',

@@ -318,7 +318,7 @@ function GraphInner({
   }, [showPlan, fitView]);
 
   return (
-    <div style={{ width: '100%', height: '100%' }}>
+    <div className={markMode ? 'graph-container graph-container--mark-mode' : 'graph-container'} style={{ width: '100%', height: '100%' }}>
       <ReactFlow
         nodes={nodes}
         edges={edgeState}
