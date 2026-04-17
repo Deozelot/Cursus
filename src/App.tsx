@@ -94,6 +94,7 @@ export default function App() {
           return next;
         });
         setPlan(null);
+        setHideTaken(false);
       } else if (markMode === 'current') {
         // Only mark courses that aren't already taken
         setCurrentIds((prev) => {
@@ -103,6 +104,7 @@ export default function App() {
           return next;
         });
         setPlan(null);
+        setHideTaken(false);
       } else {
         setSelectedId((prev) => (prev === id ? null : id));
       }
@@ -245,6 +247,7 @@ export default function App() {
         });
       }
       setPlan(null);
+      setHideTaken(false);
     },
     [markMode, plan, takenIds],
   );
