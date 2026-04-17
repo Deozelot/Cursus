@@ -213,7 +213,7 @@ export function buildGraph(
           onSelect,
         },
         style: { width: NODE_WIDTH, height: NODE_HEIGHT },
-        draggable: dragDropMode && !taken && !current,
+        draggable: dragDropMode && !taken,
       };
     });
 

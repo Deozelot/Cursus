@@ -233,10 +233,18 @@ export default function App() {
   useEffect(() => { localStorage.setItem('cursus:maxCredits', String(maxCredits)); }, [maxCredits]);
 
   const handleCourseDrop = useCallback((courseId: string, targetSem: number) => {
+    const course = allCourses.find((c) => c.id === courseId);
+    if (!course) return;
+    // If it was a current-semester course, pull it out of that column so it
+    // lands in the plan semester instead of snapping back to "En curso".
+    setCurrentIds((prev) => {
+      if (!prev.has(courseId)) return prev;
+      const next = new Set(prev);
+      next.delete(courseId);
+      return next;
+    });
     setCustomSemesters((prev) => {
       if (!prev) return prev;
-      const course = allCourses.find((c) => c.id === courseId);
-      if (!course) return prev;
       const updated = prev.map((sem) => {
         const filtered = sem.courses.filter((c) => c.id !== courseId);
         return { ...sem, courses: filtered, totalCredits: filtered.reduce((s, c) => s + c.credits, 0) };
