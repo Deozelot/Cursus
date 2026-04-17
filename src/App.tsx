@@ -52,6 +52,7 @@ export default function App() {
   });
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const [searchQuery, setSearchQuery] = useState('');
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
 
   // ── Derived ────────────────────────────────────────────────────────────────
   const selectedCourse = useMemo(
@@ -190,6 +191,14 @@ export default function App() {
       return !v;
     });
   }, [selectedId, takenIds]);
+
+  const toggleSection = useCallback((id: string) => {
+    setCollapsedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
 
   const currentStats = useMemo(() => {
     const current = allCourses.filter((c) => currentIds.has(c.id));
@@ -456,13 +465,11 @@ export default function App() {
             width: 230,
             background: '#1e293b',
             borderRight: '1px solid #334155',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
+            overflowY: 'auto',
             flexShrink: 0,
           }}
         >
-          {/* Course search */}
+          {/* Course search — always visible */}
           <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155' }}>
             <input
               type="search"
@@ -489,10 +496,15 @@ export default function App() {
             )}
           </div>
 
-          {/* Area filter / legend */}
+          {/* Area filter */}
           <div style={{ padding: '10px 12px 8px', borderBottom: '1px solid #334155' }}>
-            <SectionTitle>Áreas — clic para filtrar</SectionTitle>
-            {AREA_ORDER.map((area) => {
+            <SectionTitle
+              collapsed={collapsedSections.has('areas')}
+              onToggle={() => toggleSection('areas')}
+            >
+              Áreas — clic para filtrar
+            </SectionTitle>
+            {!collapsedSections.has('areas') && AREA_ORDER.map((area) => {
               const meta = AREA_META[area];
               const hidden = hiddenAreas.has(area);
               return (
@@ -533,133 +545,182 @@ export default function App() {
 
           {/* Visual legend */}
           <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155' }}>
-            <SectionTitle>Leyenda</SectionTitle>
-            {[
-              { color: '#fbbf24', border: '#b45309', label: 'Seleccionado' },
-              { color: '#60a5fa', border: '#2563eb', label: 'Prerrequisito' },
-              { color: '#f87171', border: '#dc2626', label: 'Dependiente' },
-              { color: '#16a34a', border: '#15803d', label: 'Ya tomada' },
-              { color: '#3b82f6', border: '#1d4ed8', label: 'En curso' },
-            ].map(({ color, border, label }) => (
-              <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
-                <span style={{ width: 12, height: 12, borderRadius: 3, background: color, border: `1px solid ${border}`, flexShrink: 0 }} />
-                <span style={{ fontSize: 11, color: '#94a3b8' }}>{label}</span>
-              </div>
-            ))}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
-              <span style={{ width: 12, height: 12, border: '1.5px dashed #ffffffaa', borderRadius: 3, flexShrink: 0 }} />
-              <span style={{ fontSize: 11, color: '#94a3b8' }}>Electiva</span>
-            </div>
+            <SectionTitle
+              collapsed={collapsedSections.has('leyenda')}
+              onToggle={() => toggleSection('leyenda')}
+            >
+              Leyenda
+            </SectionTitle>
+            {!collapsedSections.has('leyenda') && (
+              <>
+                {[
+                  { color: '#fbbf24', border: '#b45309', label: 'Seleccionado' },
+                  { color: '#60a5fa', border: '#2563eb', label: 'Prerrequisito' },
+                  { color: '#f87171', border: '#dc2626', label: 'Dependiente' },
+                  { color: '#16a34a', border: '#15803d', label: 'Ya tomada' },
+                  { color: '#3b82f6', border: '#1d4ed8', label: 'En curso' },
+                ].map(({ color, border, label }) => (
+                  <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
+                    <span style={{ width: 12, height: 12, borderRadius: 3, background: color, border: `1px solid ${border}`, flexShrink: 0 }} />
+                    <span style={{ fontSize: 11, color: '#94a3b8' }}>{label}</span>
+                  </div>
+                ))}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
+                  <span style={{ width: 12, height: 12, border: '1.5px dashed #ffffffaa', borderRadius: 3, flexShrink: 0 }} />
+                  <span style={{ fontSize: 11, color: '#94a3b8' }}>Electiva</span>
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Current-semester stats (when courses are marked) */}
+          {/* Current-semester stats */}
           {currentIds.size > 0 && !plan && (
             <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155', background: '#0d1e3a' }}>
-              <SectionTitle color="#93c5fd">En curso</SectionTitle>
-              <InfoRow label="Materias" value={`${currentStats.count}`} />
-              <InfoRow label="Créditos" value={`${currentStats.credits}`} />
+              <SectionTitle
+                color="#93c5fd"
+                collapsed={collapsedSections.has('encurso')}
+                onToggle={() => toggleSection('encurso')}
+              >
+                En curso
+              </SectionTitle>
+              {!collapsedSections.has('encurso') && (
+                <>
+                  <InfoRow label="Materias" value={`${currentStats.count}`} />
+                  <InfoRow label="Créditos" value={`${currentStats.credits}`} />
+                </>
+              )}
             </div>
           )}
 
-          {/* Taken stats (when courses are marked) */}
+          {/* Taken stats */}
           {takenIds.size > 0 && !plan && (
             <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155', background: '#0f2b1a' }}>
-              <SectionTitle color="#86efac">Materias tomadas</SectionTitle>
-              <InfoRow label="Materias" value={`${takenStats.count}`} />
-              <InfoRow label="Créditos" value={`${takenStats.credits}`} />
-              <InfoRow
-                label="Por tomar"
-                value={`${allCourses.length - takenStats.count - currentStats.count} materias`}
-              />
-              <button
-                onClick={handleGeneratePlan}
-                className="generate-plan-btn"
-                style={{
-                  marginTop: 8,
-                  width: '100%',
-                  background: '#166534',
-                  border: '1px solid #16a34a',
-                  borderRadius: 6,
-                  color: '#86efac',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  padding: '5px 0',
-                  cursor: 'pointer',
-                }}
+              <SectionTitle
+                color="#86efac"
+                collapsed={collapsedSections.has('tomadas')}
+                onToggle={() => toggleSection('tomadas')}
               >
-                📅 Generar plan óptimo
-              </button>
+                Materias tomadas
+              </SectionTitle>
+              {!collapsedSections.has('tomadas') && (
+                <>
+                  <InfoRow label="Materias" value={`${takenStats.count}`} />
+                  <InfoRow label="Créditos" value={`${takenStats.credits}`} />
+                  <InfoRow
+                    label="Por tomar"
+                    value={`${allCourses.length - takenStats.count - currentStats.count} materias`}
+                  />
+                  <button
+                    onClick={handleGeneratePlan}
+                    className="generate-plan-btn"
+                    style={{
+                      marginTop: 8,
+                      width: '100%',
+                      background: '#166534',
+                      border: '1px solid #16a34a',
+                      borderRadius: 6,
+                      color: '#86efac',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: '5px 0',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    📅 Generar plan óptimo
+                  </button>
+                </>
+              )}
             </div>
           )}
 
           {/* Generated plan summary */}
           {plan && (
-            <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ padding: '8px 12px', background: '#0f2b1a', borderBottom: '1px solid #1e4027' }}>
-                <SectionTitle color={scheduleWarning ? '#fb923c' : '#34d399'}>Plan generado</SectionTitle>
-                <InfoRow label="Semestres" value={`${planStats!.semesters}`} />
-                <InfoRow label="Créditos rest." value={`${planStats!.totalCr}`} />
-                <InfoRow label="Materias rest." value={`${planStats!.remaining}`} />
-                <InfoRow label="Máx/semestre" value={`${maxCredits} cr`} />
-                {scheduleWarning && (
-                  <div
-                    role="alert"
-                    style={{
-                      marginTop: 8,
-                      padding: '6px 8px',
-                      background: '#450a0a',
-                      border: '1px solid #b91c1c',
-                      borderRadius: 5,
-                      fontSize: 10,
-                      color: '#fca5a5',
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    ⚠ {scheduleWarning}
-                  </div>
-                )}
-                <button
-                  onClick={handleCopyPlan}
-                  style={{
-                    marginTop: 8,
-                    width: '100%',
-                    background: copyStatus === 'copied' ? '#14532d' : '#0f172a',
-                    border: `1px solid ${copyStatus === 'copied' ? '#16a34a' : copyStatus === 'error' ? '#f87171' : '#334155'}`,
-                    borderRadius: 6,
-                    color: copyStatus === 'copied' ? '#86efac' : copyStatus === 'error' ? '#f87171' : '#94a3b8',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    padding: '5px 0',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                  }}
+            <div style={{ borderBottom: '1px solid #1e4027', background: '#0f2b1a' }}>
+              <div style={{ padding: '8px 12px' }}>
+                <SectionTitle
+                  color={scheduleWarning ? '#fb923c' : '#34d399'}
+                  collapsed={collapsedSections.has('plan')}
+                  onToggle={() => toggleSection('plan')}
                 >
-                  {copyStatus === 'copied' ? '✓ Copiado' : copyStatus === 'error' ? '✕ Error al copiar' : '⎘ Copiar plan'}
-                </button>
+                  Plan generado
+                </SectionTitle>
+                {!collapsedSections.has('plan') && (
+                  <>
+                    <InfoRow label="Semestres" value={`${planStats!.semesters}`} />
+                    <InfoRow label="Créditos rest." value={`${planStats!.totalCr}`} />
+                    <InfoRow label="Materias rest." value={`${planStats!.remaining}`} />
+                    <InfoRow label="Máx/semestre" value={`${maxCredits} cr`} />
+                    {scheduleWarning && (
+                      <div
+                        role="alert"
+                        style={{
+                          marginTop: 8,
+                          padding: '6px 8px',
+                          background: '#450a0a',
+                          border: '1px solid #b91c1c',
+                          borderRadius: 5,
+                          fontSize: 10,
+                          color: '#fca5a5',
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        ⚠ {scheduleWarning}
+                      </div>
+                    )}
+                    <button
+                      onClick={handleCopyPlan}
+                      style={{
+                        marginTop: 8,
+                        width: '100%',
+                        background: copyStatus === 'copied' ? '#14532d' : '#0f172a',
+                        border: `1px solid ${copyStatus === 'copied' ? '#16a34a' : copyStatus === 'error' ? '#f87171' : '#334155'}`,
+                        borderRadius: 6,
+                        color: copyStatus === 'copied' ? '#86efac' : copyStatus === 'error' ? '#f87171' : '#94a3b8',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        padding: '5px 0',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                      }}
+                    >
+                      {copyStatus === 'copied' ? '✓ Copiado' : copyStatus === 'error' ? '✕ Error al copiar' : '⎘ Copiar plan'}
+                    </button>
+                  </>
+                )}
               </div>
-
-              {/* Scrollable semester list */}
-              <div style={{ flex: 1, overflowY: 'auto', padding: '6px 0' }}>
-                {plan.semesters.map((sem) => (
-                  <PlanSemesterRow key={sem.semester} sem={sem} courseMap={courseMap} />
-                ))}
-              </div>
+              {/* Semester list — shown when plan section is not collapsed */}
+              {!collapsedSections.has('plan') && (
+                <div style={{ padding: '0 0 6px' }}>
+                  {plan.semesters.map((sem) => (
+                    <PlanSemesterRow key={sem.semester} sem={sem} courseMap={courseMap} />
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
-          {/* Stats (when no plan) */}
+          {/* Stats */}
           {!plan && (
-            <div style={{ padding: '8px 12px', marginTop: 'auto' }}>
-              <SectionTitle>Estadísticas</SectionTitle>
-              <InfoRow label="Total materias" value={`${allCourses.length}`} />
-              <InfoRow
-                label="Obligatorias"
-                value={`${allCourses.filter((c) => !c.isElective).length}`}
-              />
-              <InfoRow
-                label="Total créditos"
-                value={`${allCourses.reduce((s, c) => s + c.credits, 0)}`}
-              />
+            <div style={{ padding: '8px 12px' }}>
+              <SectionTitle
+                collapsed={collapsedSections.has('stats')}
+                onToggle={() => toggleSection('stats')}
+              >
+                Estadísticas
+              </SectionTitle>
+              {!collapsedSections.has('stats') && (
+                <>
+                  <InfoRow label="Total materias" value={`${allCourses.length}`} />
+                  <InfoRow
+                    label="Obligatorias"
+                    value={`${allCourses.filter((c) => !c.isElective).length}`}
+                  />
+                  <InfoRow
+                    label="Total créditos"
+                    value={`${allCourses.reduce((s, c) => s + c.credits, 0)}`}
+                  />
+                </>
+              )}
             </div>
           )}
         </aside>
@@ -741,23 +802,54 @@ function HeaderBtn({
   );
 }
 
-function SectionTitle({ children, color = '#94a3b8' }: { children: React.ReactNode; color?: string }) {
-  return (
-    <p
-      style={{
-        margin: '0 0 7px',
-        fontSize: 11,
-        fontWeight: 700,
-        textTransform: 'uppercase',
-        letterSpacing: '0.08em',
-        color,
-        paddingBottom: 4,
-        borderBottom: '1px solid #1e3a52',
-      }}
-    >
-      {children}
-    </p>
-  );
+function SectionTitle({
+  children,
+  color = '#94a3b8',
+  collapsed,
+  onToggle,
+}: {
+  children: React.ReactNode;
+  color?: string;
+  collapsed?: boolean;
+  onToggle?: () => void;
+}) {
+  const baseStyle: React.CSSProperties = {
+    fontSize: 11,
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.08em',
+    color,
+    paddingBottom: 4,
+    borderBottom: '1px solid #1e3a52',
+    margin: 0,
+  };
+
+  if (onToggle) {
+    return (
+      <button
+        onClick={onToggle}
+        style={{
+          ...baseStyle,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
+          background: 'none',
+          border: 'none',
+          borderBottom: '1px solid #1e3a52',
+          cursor: 'pointer',
+          padding: '0 0 4px',
+          marginBottom: collapsed ? 0 : 7,
+          userSelect: 'none',
+        }}
+      >
+        <span>{children}</span>
+        <span style={{ fontSize: 8, opacity: 0.5, marginLeft: 4 }}>{collapsed ? '▶' : '▼'}</span>
+      </button>
+    );
+  }
+
+  return <p style={{ ...baseStyle, marginBottom: 7 }}>{children}</p>;
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
