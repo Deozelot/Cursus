@@ -143,6 +143,7 @@ export function buildGraph(
   plannedSemesterMap: Map<string, number> | null,
   showPlan: boolean,
   hideTaken: boolean,
+  searchMatchIds: Set<string> | null,
   onSelect: (id: string) => void,
 ): { nodes: CourseFlowNode[]; edges: Edge[] } {
   const positions = computePositions(courses, {
@@ -174,6 +175,11 @@ export function buildGraph(
         } else if (anySelected) {
           dimmed = true;
         }
+      }
+
+      if (searchMatchIds !== null && !searchMatchIds.has(course.id)) {
+        dimmed = true;
+        highlight = null;
       }
 
       const plannedSemester = plannedSemesterMap?.get(course.id) ?? null;
