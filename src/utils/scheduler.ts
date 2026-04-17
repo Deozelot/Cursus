@@ -23,22 +23,27 @@ export interface PlanResult {
  *
  * @param allCourses   Full course catalogue (used to resolve prereqs)
  * @param takenIds     Courses the student has already completed
+ * @param currentIds   Courses the student is taking in the current semester
  * @param maxCredits   Credit cap per planned semester (default 20)
  */
 export function generatePlan(
   allCourses: Course[],
   takenIds: Set<string>,
+  currentIds: Set<string>,
   maxCredits = 20,
 ): PlanResult {
   const courseMap = new Map(allCourses.map((c) => [c.id, c]));
 
+  // Both taken and current-semester courses are excluded from scheduling
+  const allExcluded = new Set([...takenIds, ...currentIds]);
+
   // Courses still left to schedule
   const remaining = new Set(
-    allCourses.filter((c) => !takenIds.has(c.id)).map((c) => c.id),
+    allCourses.filter((c) => !allExcluded.has(c.id)).map((c) => c.id),
   );
 
-  // "Completed" grows as we schedule semesters
-  const completed = new Set(takenIds);
+  // "Completed" grows as we schedule semesters; starts with all excluded courses
+  const completed = new Set(allExcluded);
 
   // Precompute criticality = number of transitive descendants.
   // Courses on the critical path score highest and are taken ASAP.
