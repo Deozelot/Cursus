@@ -7,6 +7,7 @@ import { generatePlan } from './utils/scheduler';
 import type { PlanResult, ScheduledSemester } from './utils/scheduler';
 import { AREA_META, AREA_ORDER } from './types';
 import type { AreaType, Course } from './types';
+import { exportPlanToPdf } from './utils/pdfExport';
 
 function computeViolations(
   semesters: ScheduledSemester[],
@@ -221,6 +222,11 @@ export default function App() {
     }
     setTimeout(() => setCopyStatus('idle'), 2000);
   }, [displayPlan]);
+
+  const handleExportPdf = useCallback(() => {
+    if (!displayPlan) return;
+    exportPlanToPdf(displayPlan, maxCredits);
+  }, [displayPlan, maxCredits]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -869,6 +875,24 @@ export default function App() {
                       }}
                     >
                       {copyStatus === 'copied' ? '✓ Copiado' : copyStatus === 'error' ? '✕ Error al copiar' : '⎘ Copiar plan'}
+                    </button>
+                    <button
+                      onClick={handleExportPdf}
+                      style={{
+                        marginTop: 6,
+                        width: '100%',
+                        background: '#0f172a',
+                        border: '1px solid #334155',
+                        borderRadius: 6,
+                        color: '#94a3b8',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        padding: '5px 0',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                      }}
+                    >
+                      ⬇ Exportar PDF
                     </button>
                   </>
                 )}
