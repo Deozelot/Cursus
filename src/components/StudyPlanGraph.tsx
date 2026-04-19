@@ -246,6 +246,7 @@ interface GraphProps {
   dragDropMode?: boolean;
   violatingIds?: Set<string>;
   onCourseDrop?: (courseId: string, targetSemester: number) => void;
+  showMiniMap?: boolean;
 }
 
 function GraphInner({
@@ -264,6 +265,7 @@ function GraphInner({
   dragDropMode = false,
   violatingIds = new Set(),
   onCourseDrop,
+  showMiniMap = true,
 }: GraphProps) {
   const { fitView } = useReactFlow();
   const nodesInitialized = useNodesInitialized();
@@ -494,25 +496,27 @@ function GraphInner({
         <Controls
           style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8 }}
         />
-        <MiniMap
-          nodeColor={(node) => {
-            if (node.id.startsWith('lane-')) return 'transparent';
-            if (node.id.startsWith('header-')) return '#1e293b';
-            const d = node.data as Partial<CourseNodeData>;
-            if (d.course) {
-              if (d.taken) return '#14532d';
-              if (d.current) return '#1c3a6e';
-              return AREA_META[d.course.area].bg;
-            }
-            return '#475569';
-          }}
-          style={{
-            background: '#0f172a',
-            border: '1px solid #334155',
-            borderRadius: 8,
-          }}
-          maskColor="rgba(0,0,0,0.5)"
-        />
+        {showMiniMap && (
+          <MiniMap
+            nodeColor={(node) => {
+              if (node.id.startsWith('lane-')) return 'transparent';
+              if (node.id.startsWith('header-')) return '#1e293b';
+              const d = node.data as Partial<CourseNodeData>;
+              if (d.course) {
+                if (d.taken) return '#14532d';
+                if (d.current) return '#1c3a6e';
+                return AREA_META[d.course.area].bg;
+              }
+              return '#475569';
+            }}
+            style={{
+              background: '#0f172a',
+              border: '1px solid #334155',
+              borderRadius: 8,
+            }}
+            maskColor="rgba(0,0,0,0.5)"
+          />
+        )}
       </ReactFlow>
     </div>
   );
