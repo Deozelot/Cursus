@@ -319,6 +319,15 @@ export const courses: Course[] = [
     prerequisites: ['ISIS-2212', 'ISIS-2311'],
   },
   {
+    id: 'ISIS-2214',
+    code: 'ISIS-2214',
+    name: 'Tecnologías Emergentes',
+    credits: 3,
+    area: 'software',
+    semester: 7,
+    prerequisites: ['ISIS-2211', 'RLEC', 'PCC'],
+  },
+  {
     id: 'ISIS-3311',
     code: 'ISIS-3311',
     name: 'Ciberseguridad',
@@ -337,16 +346,8 @@ export const courses: Course[] = [
     prerequisites: [],
   },
 
-  // ── SEMESTRE 7 (7-16 créditos) ─────────────────────────────────────
-  {
-    id: 'ISIS-2214',
-    code: 'ISIS-2214',
-    name: 'Tecnologías Emergentes',
-    credits: 3,
-    area: 'software',
-    semester: 7,
-    prerequisites: ['ISIS-2213', 'ISIS-2211', 'RLEC', 'PCC'],
-  },
+  // ── SEMESTRE 7 (7-16 créditos) ────────────────────────────────────
+
   {
     id: 'ISIS-3211',
     code: 'ISIS-3211',
