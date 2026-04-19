@@ -436,7 +436,15 @@ export const courses: Course[] = [
     credits: 3,
     area: 'proyectos',
     semester: 8,
-    prerequisites: ['ISIS-2611', 'ISIS-2213', 'FISI-B'],
+    prerequisites: [
+      'ISIS-1001', 'ISIS-1221', 'MATE-1203',
+      'ISIS-1107', 'ISIS-1225', 'MATE-1214',
+      'ISIS-1226', 'ISIS-1511', 'ISIS-1611', 'MATE-1105', 'ISIS-1311', 'MATE-1207',
+      'ISIS-2111', 'ISIS-2211', 'IIND-2401', 'IIND-2106',
+      'ISIS-2212', 'ISIS-2311', 'ISIS-2411', 'ISIS-2611',
+      'ISIS-2011', 'ISIS-2112', 'ISIS-2213', 'DERE-1300',
+      'ISIS-2214', 'FISI-B',
+    ],
   },
   {
     id: 'EP-8A',
