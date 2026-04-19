@@ -281,3 +281,29 @@ body {
     animation: slide-in-up 0.24s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
   }
 }
+
+/* ── Sidebar backdrop (mobile overlay) ──────────────────────────────────── */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 49;
+}
+
+/* ── Detail panel slide-in-up (mobile bottom sheet) ─────────────────────── */
+@keyframes slide-in-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 639px) {
+  .detail-panel {
+    animation: slide-in-up 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  }
+}
