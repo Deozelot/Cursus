@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import StudyPlanGraph from './components/StudyPlanGraph';
+import { useWindowWidth } from './hooks/useWindowWidth';
 import { courses as allCourses } from './data/courses';
 import { getAncestors, getDescendants } from './utils/graph';
 import { generatePlan } from './utils/scheduler';
@@ -84,6 +85,16 @@ export default function App() {
   const [dragDropMode, setDragDropMode] = useState(false);
   const [customSemesters, setCustomSemesters] = useState<ScheduledSemester[] | null>(null);
 
+  // ── Responsive breakpoints ─────────────────────────────────────────────────
+  const windowWidth = useWindowWidth();
+  const isMobile = windowWidth < 640;
+  const isTablet = windowWidth < 1024;
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isMobile) setSidebarOpen(false);
+  }, [isMobile]);
+
   // ── Derived ────────────────────────────────────────────────────────────────
   const selectedCourse = useMemo(
     () => (markMode === 'none' ? (allCourses.find((c) => c.id === selectedId) ?? null) : null),
@@ -148,9 +159,10 @@ export default function App() {
         setHideTaken(false);
       } else {
         setSelectedId((prev) => (prev === id ? null : id));
+        if (isMobile) setSidebarOpen(false);
       }
     },
-    [markMode, takenIds],
+    [markMode, takenIds, isMobile],
   );
 
   const toggleArea = useCallback((area: AreaType) => {
@@ -393,6 +405,23 @@ export default function App() {
           flexWrap: 'wrap',
         }}
       >
+        {/* Hamburger (mobile only) */}
+        {isMobile && (
+          <button
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label={sidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={sidebarOpen}
+            className="header-btn"
+            style={{
+              background: 'none', border: '1px solid #334155', borderRadius: 6,
+              color: '#e2e8f0', cursor: 'pointer', padding: '5px 8px',
+              fontSize: 16, lineHeight: 1, flexShrink: 0,
+            }}
+          >
+            {sidebarOpen ? '✕' : '☰'}
+          </button>
+        )}
+
         {/* Title */}
         <div style={{ flexShrink: 0 }}>
           <h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>
@@ -406,7 +435,7 @@ export default function App() {
         <div style={{ flex: 1 }} />
 
         {/* Hint (shown only when no special mode active) */}
-        {markMode === 'none' && !plan && !dragDropMode && (
+        {markMode === 'none' && !plan && !dragDropMode && !isMobile && (
           <p style={{ margin: 0, fontSize: 12, color: '#cbd5e1', flexShrink: 0 }}>
             Clic en nodo → muestra{' '}
             <span style={{ color: '#60a5fa' }}>prereqs</span> /{' '}
@@ -415,19 +444,19 @@ export default function App() {
         )}
 
         {/* Mark-mode hints */}
-        {markMode === 'taken' && (
+        {markMode === 'taken' && !isMobile && (
           <p style={{ margin: 0, fontSize: 12, color: '#fbbf24', flexShrink: 0 }}>
             ✎ Haz clic en los cursos que ya tomaste
           </p>
         )}
-        {markMode === 'current' && (
+        {markMode === 'current' && !isMobile && (
           <p style={{ margin: 0, fontSize: 12, color: '#60a5fa', flexShrink: 0 }}>
             ► Haz clic en los cursos que estás tomando ahora
           </p>
         )}
 
         {/* Drag-drop mode hint */}
-        {dragDropMode && (
+        {dragDropMode && !isMobile && (
           <p style={{ margin: 0, fontSize: 12, color: '#a78bfa', flexShrink: 0 }}>
             ✦ Arrastra materias entre semestres para reorganizar
             {violatingIds.size > 0 && (
@@ -437,7 +466,7 @@ export default function App() {
         )}
 
         {/* Plan hint */}
-        {displayPlan && !dragDropMode && (
+        {displayPlan && !dragDropMode && !isMobile && (
           <p style={{ margin: 0, fontSize: 11, color: scheduleWarning ? '#fb923c' : '#34d399', flexShrink: 0 }}>
             {scheduleWarning
               ? `⚠ Plan parcial — ${displayPlan.unscheduled.length} materia${displayPlan.unscheduled.length > 1 ? 's' : ''} sin programar`
@@ -574,15 +603,33 @@ export default function App() {
       </header>
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        {/* ── Sidebar backdrop (mobile only) ─────────────────────────────────── */}
+        {isMobile && sidebarOpen && (
+          <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+        )}
+
         {/* ── Left sidebar ───────────────────────────────────────────────────── */}
         <aside
-          style={{
-            width: 230,
-            background: '#1e293b',
-            borderRight: '1px solid #334155',
-            overflowY: 'auto',
-            flexShrink: 0,
-          }}
+          style={
+            isMobile
+              ? {
+                  position: 'fixed',
+                  top: 0,
+                  left: 0,
+                  bottom: 0,
+                  width: 280,
+                  background: '#1e293b',
+                  borderRight: '1px solid #334155',
+                  overflowY: 'auto',
+                  flexShrink: 0,
+                  zIndex: 50,
+                  transform: sidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
+                  transition: 'transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+                }
+              : isTablet
+              ? { width: 200, background: '#1e293b', borderRight: '1px solid #334155', overflowY: 'auto', flexShrink: 0 }
+              : { width: 230, background: '#1e293b', borderRight: '1px solid #334155', overflowY: 'auto', flexShrink: 0 }
+          }
         >
           {/* Course search — always visible */}
           <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155' }}>
@@ -881,6 +928,7 @@ export default function App() {
             dragDropMode={dragDropMode}
             violatingIds={violatingIds}
             onCourseDrop={handleCourseDrop}
+            showMiniMap={!isMobile}
           />
         </main>
 
@@ -894,6 +942,7 @@ export default function App() {
             courseMap={courseMap}
             onClose={() => setSelectedId(null)}
             onNavigate={setSelectedId}
+            isMobile={isMobile}
           />
         )}
       </div>
@@ -1107,6 +1156,7 @@ interface DetailPanelProps {
   courseMap: Map<string, Course>;
   onClose: () => void;
   onNavigate: (id: string) => void;
+  isMobile?: boolean;
 }
 
 function DetailPanel({
@@ -1117,6 +1167,7 @@ function DetailPanel({
   courseMap,
   onClose,
   onNavigate,
+  isMobile = false,
 }: DetailPanelProps) {
   const meta = AREA_META[course.area];
   const taken = takenIds.has(course.id);
@@ -1130,15 +1181,32 @@ function DetailPanel({
   return (
     <aside
       className="detail-panel"
-      style={{
-        width: 270,
-        background: '#1e293b',
-        borderLeft: '1px solid #334155',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        flexShrink: 0,
-      }}
+      style={
+        isMobile
+          ? {
+              position: 'fixed',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: '55vh',
+              maxHeight: '55vh',
+              background: '#1e293b',
+              borderTop: '1px solid #334155',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              zIndex: 51,
+            }
+          : {
+              width: 270,
+              background: '#1e293b',
+              borderLeft: '1px solid #334155',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              flexShrink: 0,
+            }
+      }
     >
       {/* Course header */}
       <div
