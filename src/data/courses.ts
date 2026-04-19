@@ -324,7 +324,7 @@ export const courses: Course[] = [
     name: 'Tecnologías Emergentes',
     credits: 3,
     area: 'software',
-    semester: 7,
+    semester: 6,
     prerequisites: ['ISIS-2211', 'RLEC', 'PCC'],
   },
   {
