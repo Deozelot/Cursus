@@ -163,7 +163,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         <div
           style={{
             color: taken ? '#bbf7d0' : current ? '#bfdbfe' : meta.text,
-            fontSize: 15,
+            fontSize: 20,
             fontWeight: 500,
             lineHeight: 1.35,
             padding: '0 8px 5px',
