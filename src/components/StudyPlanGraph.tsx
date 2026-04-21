@@ -86,7 +86,7 @@ function makeHeaderNode(
       border: clickable ? '1px solid #fbbf2466' : '1px solid #2d4a6e',
       borderRadius: 6,
       color: clickable ? '#fbbf24' : '#93c5fd',
-      fontSize: 13,
+      fontSize: 20,
       fontWeight: 700,
       padding: '6px 12px',
       pointerEvents: clickable ? 'auto' : 'none',
