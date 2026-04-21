@@ -130,7 +130,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
           <span
             style={{
               color: taken ? '#86efac' : current ? '#93c5fd' : meta.text,
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: 700,
               letterSpacing: '0.02em',
               lineHeight: 1.2,
@@ -144,7 +144,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             style={{
               background: badgeBg,
               color: '#fff',
-              fontSize: 11,
+              fontSize: 14,
               fontWeight: 700,
               borderRadius: 4,
               padding: '1px 6px',
@@ -163,7 +163,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         <div
           style={{
             color: taken ? '#bbf7d0' : current ? '#bfdbfe' : meta.text,
-            fontSize: 20,
+            fontSize: 18,
             fontWeight: 500,
             lineHeight: 1.35,
             padding: '0 8px 5px',
@@ -198,7 +198,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             justifyContent: 'space-between',
           }}
         >
-          <span style={{ color: violation ? '#fca5a5' : taken ? '#86efac' : current ? '#93c5fd' : '#ffffffbb', fontSize: 12, lineHeight: 1 }}>
+          <span style={{ color: violation ? '#fca5a5' : taken ? '#86efac' : current ? '#93c5fd' : '#ffffffbb', fontSize: 14, lineHeight: 1 }}>
             {taken
               ? 'Tomada'
               : current
@@ -210,7 +210,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
               : `Sem. ${course.semester}`}
           </span>
           {!taken && !current && !violation && course.prerequisites.length > 0 && (
-            <span style={{ color: '#ffffffbb', fontSize: 12 }}>
+            <span style={{ color: '#ffffffbb', fontSize: 14 }}>
               {course.prerequisites.length} prereq
               {course.prerequisites.length > 1 ? 's' : ''}
             </span>
