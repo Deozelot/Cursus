@@ -430,10 +430,10 @@ export default function App() {
 
         {/* Title */}
         <div style={{ flexShrink: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>
             Cursus
           </h1>
-          <p style={{ margin: '1px 0 0', fontSize: 12, color: '#94a3b8' }}>
+          <p style={{ margin: '1px 0 0', fontSize: 16, color: '#94a3b8' }}>
             Ing. de Sistemas y Computación · Uniandes · 2026-20
           </p>
         </div>
@@ -442,7 +442,7 @@ export default function App() {
 
         {/* Hint (shown only when no special mode active) */}
         {markMode === 'none' && !plan && !dragDropMode && !isMobile && (
-          <p style={{ margin: 0, fontSize: 12, color: '#cbd5e1', flexShrink: 0 }}>
+          <p style={{ margin: 0, fontSize: 16, color: '#cbd5e1', flexShrink: 0 }}>
             Clic en nodo → muestra{' '}
             <span style={{ color: '#60a5fa' }}>prereqs</span> /{' '}
             <span style={{ color: '#f87171' }}>dependientes</span>
@@ -451,19 +451,19 @@ export default function App() {
 
         {/* Mark-mode hints */}
         {markMode === 'taken' && !isMobile && (
-          <p style={{ margin: 0, fontSize: 12, color: '#fbbf24', flexShrink: 0 }}>
+          <p style={{ margin: 0, fontSize: 16, color: '#fbbf24', flexShrink: 0 }}>
             ✎ Haz clic en los cursos que ya tomaste
           </p>
         )}
         {markMode === 'current' && !isMobile && (
-          <p style={{ margin: 0, fontSize: 12, color: '#60a5fa', flexShrink: 0 }}>
+          <p style={{ margin: 0, fontSize: 16, color: '#60a5fa', flexShrink: 0 }}>
             ► Haz clic en los cursos que estás tomando ahora
           </p>
         )}
 
         {/* Drag-drop mode hint */}
         {dragDropMode && !isMobile && (
-          <p style={{ margin: 0, fontSize: 12, color: '#a78bfa', flexShrink: 0 }}>
+          <p style={{ margin: 0, fontSize: 16, color: '#a78bfa', flexShrink: 0 }}>
             ✦ Arrastra materias entre semestres para reorganizar
             {violatingIds.size > 0 && (
               <span style={{ color: '#fb923c' }}>{' '}· ⚠ {violatingIds.size} con prereq inválido</span>
@@ -473,7 +473,7 @@ export default function App() {
 
         {/* Plan hint */}
         {displayPlan && !dragDropMode && !isMobile && (
-          <p style={{ margin: 0, fontSize: 11, color: scheduleWarning ? '#fb923c' : '#34d399', flexShrink: 0 }}>
+          <p style={{ margin: 0, fontSize: 16, color: scheduleWarning ? '#fb923c' : '#34d399', flexShrink: 0 }}>
             {scheduleWarning
               ? `⚠ Plan parcial — ${displayPlan.unscheduled.length} materia${displayPlan.unscheduled.length > 1 ? 's' : ''} sin programar`
               : `✓ Plan generado — ${planStats!.semesters} sem · ${planStats!.totalCr} cr restantes`}
