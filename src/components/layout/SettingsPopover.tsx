@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Settings } from 'lucide-react';
+import { Settings, Sun, Moon } from 'lucide-react';
 import Icon from '../ui/Icon';
 
 interface SettingsPopoverProps {
@@ -8,6 +8,8 @@ interface SettingsPopoverProps {
   onToggleHideTaken: () => void;
   maxCredits: number;
   onMaxCreditsChange: (value: number) => void;
+  theme: 'dark' | 'light';
+  onThemeChange: (theme: 'dark' | 'light') => void;
 }
 
 export default function SettingsPopover({
@@ -16,6 +18,8 @@ export default function SettingsPopover({
   onToggleHideTaken,
   maxCredits,
   onMaxCreditsChange,
+  theme,
+  onThemeChange,
 }: SettingsPopoverProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -130,6 +134,49 @@ export default function SettingsPopover({
               </button>
             </div>
           )}
+
+          {/* Theme toggle */}
+          <div className="settings-popover-row">
+            <span className="settings-popover-label">Tema</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <button
+                onClick={() => onThemeChange('dark')}
+                aria-pressed={theme === 'dark'}
+                title="Tema oscuro"
+                style={{
+                  background: theme === 'dark' ? 'rgba(146,188,255,0.18)' : 'transparent',
+                  border: `1px solid ${theme === 'dark' ? 'var(--border-strong)' : 'var(--border-main)'}`,
+                  borderRadius: 7,
+                  color: theme === 'dark' ? 'var(--text-main)' : 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: '4px 7px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  transition: 'all 0.15s',
+                }}
+              >
+                <Icon icon={Moon} size={13} />
+              </button>
+              <button
+                onClick={() => onThemeChange('light')}
+                aria-pressed={theme === 'light'}
+                title="Tema claro"
+                style={{
+                  background: theme === 'light' ? 'rgba(146,188,255,0.18)' : 'transparent',
+                  border: `1px solid ${theme === 'light' ? 'var(--border-strong)' : 'var(--border-main)'}`,
+                  borderRadius: 7,
+                  color: theme === 'light' ? 'var(--text-main)' : 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: '4px 7px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  transition: 'all 0.15s',
+                }}
+              >
+                <Icon icon={Sun} size={13} />
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

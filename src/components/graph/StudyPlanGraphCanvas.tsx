@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ReactFlow,
   Background,
@@ -49,6 +49,15 @@ export interface GraphProps {
 
 const nodeTypes: NodeTypes = createGraphNodeTypes(CourseNode as NodeTypes[string]);
 
+const SHORTCUTS = [
+  { key: 'F', label: 'Ajustar vista' },
+  { key: '+  /  =', label: 'Acercar' },
+  { key: '−', label: 'Alejar' },
+  { key: '0', label: 'Restablecer vista' },
+  { key: 'Esc', label: 'Deseleccionar / cerrar' },
+  { key: '?', label: 'Mostrar / ocultar atajos' },
+];
+
 export default function StudyPlanGraphCanvas({
   selectedId,
   ancestors,
@@ -67,12 +76,13 @@ export default function StudyPlanGraphCanvas({
   onCourseDrop,
   showMiniMap = true,
 }: GraphProps) {
-  const { fitView } = useReactFlow();
+  const { fitView, zoomIn, zoomOut, setViewport } = useReactFlow();
   const nodesInitialized = useNodesInitialized();
   const initialFitDone = useRef(false);
   const prevShowPlan = useRef(false);
   const draggingInfo = useRef<{ id: string; originalPos: { x: number; y: number } } | null>(null);
   const currentHoverSem = useRef<number | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   const handleSelect = useCallback(
     (id: string) => onSelectCourse(selectedId === id ? null : id),
@@ -237,6 +247,48 @@ export default function StudyPlanGraphCanvas({
     }
   }, [showPlan, fitView]);
 
+  // Keyboard shortcuts — skip when focus is in an input/textarea
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable) return;
+
+      switch (e.key) {
+        case 'f':
+        case 'F':
+          e.preventDefault();
+          fitView({ padding: 0.06, duration: 400 });
+          break;
+        case '+':
+        case '=':
+          e.preventDefault();
+          zoomIn({ duration: 200 });
+          break;
+        case '-':
+          e.preventDefault();
+          zoomOut({ duration: 200 });
+          break;
+        case '0':
+          e.preventDefault();
+          fitView({ padding: 0.06, duration: 400 });
+          setViewport({ x: 0, y: 0, zoom: 1 }, { duration: 200 });
+          break;
+        case '?':
+          e.preventDefault();
+          setShowShortcuts((v) => !v);
+          break;
+        case 'Escape':
+          if (showShortcuts) {
+            e.preventDefault();
+            setShowShortcuts(false);
+          }
+          break;
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fitView, zoomIn, zoomOut, setViewport, showShortcuts]);
+
   return (
     <div className={markMode ? 'graph-container graph-container--mark-mode' : 'graph-container'} style={{ width: '100%', height: '100%' }}>
       <ReactFlow
@@ -258,7 +310,7 @@ export default function StudyPlanGraphCanvas({
         defaultEdgeOptions={{ type: 'smoothstep' }}
         proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="rgba(133, 174, 229, 0.35)" />
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="rgba(133, 174, 229, 0.22)" />
         <Controls style={{ background: 'rgba(12, 28, 53, 0.9)', border: '1px solid var(--border-main)', borderRadius: 10 }} />
         {showMiniMap && (
           <MiniMap
@@ -282,6 +334,89 @@ export default function StudyPlanGraphCanvas({
           />
         )}
       </ReactFlow>
+
+      {/* ── Keyboard shortcuts overlay ── */}
+      {showShortcuts && (
+        <div
+          role="dialog"
+          aria-label="Atajos de teclado"
+          onClick={() => setShowShortcuts(false)}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(4, 11, 24, 0.62)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 200,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'rgba(9, 23, 48, 0.97)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: 14,
+              padding: '20px 24px',
+              minWidth: 260,
+              boxShadow: '0 24px 56px rgba(0,0,0,0.56)',
+            }}
+          >
+            <p style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)' }}>
+              Atajos de teclado
+            </p>
+            {SHORTCUTS.map(({ key, label }) => (
+              <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 24 }}>
+                <span style={{ fontSize: 13, color: 'var(--text-soft)' }}>{label}</span>
+                <kbd style={{
+                  background: 'rgba(146,188,255,0.12)',
+                  border: '1px solid rgba(146,188,255,0.3)',
+                  borderRadius: 6,
+                  padding: '2px 8px',
+                  fontSize: 12,
+                  fontFamily: 'monospace',
+                  color: 'var(--text-main)',
+                  whiteSpace: 'nowrap',
+                }}>
+                  {key}
+                </kbd>
+              </div>
+            ))}
+            <p style={{ margin: '14px 0 0', fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
+              Clic fuera o Esc para cerrar
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Shortcuts hint (bottom-right, always visible) ── */}
+      <button
+        onClick={() => setShowShortcuts((v) => !v)}
+        aria-label="Ver atajos de teclado"
+        title="Ver atajos de teclado (?)"
+        style={{
+          position: 'absolute',
+          bottom: showMiniMap ? 154 : 12,
+          right: 12,
+          width: 28,
+          height: 28,
+          background: 'rgba(12, 28, 53, 0.9)',
+          border: '1px solid var(--border-main)',
+          borderRadius: 8,
+          color: 'var(--text-muted)',
+          fontSize: 13,
+          fontWeight: 700,
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 10,
+          transition: 'color 0.15s, border-color 0.15s',
+        }}
+      >
+        ?
+      </button>
     </div>
   );
 }
