@@ -417,17 +417,7 @@ export default function App() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100vw',
-        height: '100vh',
-        background: '#0f172a',
-        fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
-        color: '#e2e8f0',
-      }}
-    >
+    <div className="app-shell">
       <Header
         isMobile={isMobile}
         sidebarOpen={sidebarOpen}
@@ -453,7 +443,7 @@ export default function App() {
         onReset={handleReset}
       />
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="app-main">
         {/* ── Sidebar backdrop (mobile only) ─────────────────────────────────── */}
         {isMobile && sidebarOpen && (
           <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
@@ -488,7 +478,7 @@ export default function App() {
         />
 
         {/* ── Main graph ─────────────────────────────────────────────────────── */}
-        <main style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+        <main className="app-graph-main">
           <StudyPlanGraph
             selectedId={selectedId}
             ancestors={ancestors}

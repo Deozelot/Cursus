@@ -63,6 +63,7 @@ export default function Sidebar({
 }: SidebarProps) {
   return (
     <aside
+      className="sidebar glass-panel"
       style={
         isMobile
           ? {
@@ -71,8 +72,7 @@ export default function Sidebar({
               left: 0,
               bottom: 0,
               width: 280,
-              background: '#1e293b',
-              borderRight: '1px solid #334155',
+              borderRight: '1px solid var(--border-main)',
               overflowY: 'auto',
               flexShrink: 0,
               zIndex: 50,
@@ -80,12 +80,13 @@ export default function Sidebar({
               transition: 'transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
             }
           : isTablet
-          ? { width: 200, background: '#1e293b', borderRight: '1px solid #334155', overflowY: 'auto', flexShrink: 0 }
-          : { width: 230, background: '#1e293b', borderRight: '1px solid #334155', overflowY: 'auto', flexShrink: 0 }
+          ? { width: 200, borderRight: '1px solid var(--border-main)', overflowY: 'auto', flexShrink: 0 }
+          : { width: 230, borderRight: '1px solid var(--border-main)', overflowY: 'auto', flexShrink: 0 }
       }
     >
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155' }}>
+      <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border-main)' }}>
         <input
+          className="sidebar-search"
           type="search"
           placeholder="Buscar materia…"
           value={searchQuery}
@@ -94,23 +95,21 @@ export default function Sidebar({
           style={{
             width: '100%',
             boxSizing: 'border-box',
-            background: '#0f172a',
-            border: `1px solid ${searchQuery ? '#60a5fa' : '#334155'}`,
-            borderRadius: 6,
-            color: '#e2e8f0',
-            fontSize: 16,
-            padding: '5px 8px',
+            border: `1px solid ${searchQuery ? 'var(--accent-cyan)' : 'var(--border-main)'}`,
+            borderRadius: 9,
+            fontSize: 14,
+            padding: '8px 9px',
             outline: 'none',
           }}
         />
         {searchMatchIds !== null && (
-          <p style={{ margin: '4px 0 0', fontSize: 16, color: '#94a3b8' }}>
+          <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--text-soft)' }}>
             {searchMatchIds.size} resultado{searchMatchIds.size !== 1 ? 's' : ''}
           </p>
         )}
       </div>
 
-      <div style={{ padding: '10px 12px 8px', borderBottom: '1px solid #334155' }}>
+      <div style={{ padding: '10px 12px 8px', borderBottom: '1px solid var(--border-main)' }}>
         <SectionTitle
           collapsed={collapsedSections.has('areas')}
           onToggle={() => onToggleSection('areas')}
@@ -133,7 +132,7 @@ export default function Sidebar({
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
-                padding: '3px 0',
+                padding: '4px 6px',
                 opacity: hidden ? 0.3 : 1,
                 transition: 'opacity 0.15s',
               }}
@@ -148,7 +147,7 @@ export default function Sidebar({
                   border: `1px solid ${meta.border}`,
                 }}
               />
-              <span style={{ fontSize: 16, color: '#cbd5e1', textAlign: 'left', lineHeight: 1.3 }}>
+              <span style={{ fontSize: 14, color: 'var(--text-main)', textAlign: 'left', lineHeight: 1.3 }}>
                 {meta.label}
               </span>
             </button>
@@ -156,7 +155,7 @@ export default function Sidebar({
         })}
       </div>
 
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155' }}>
+      <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-main)' }}>
         <SectionTitle
           collapsed={collapsedSections.has('leyenda')}
           onToggle={() => onToggleSection('leyenda')}
@@ -174,17 +173,17 @@ export default function Sidebar({
             ].map(({ color, border, label }) => (
               <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 3, background: color, border: `1px solid ${border}`, flexShrink: 0 }} />
-                <span style={{ fontSize: 16, color: '#94a3b8' }}>{label}</span>
+                <span style={{ fontSize: 14, color: 'var(--text-soft)' }}>{label}</span>
               </div>
             ))}
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
               <span style={{ width: 12, height: 12, border: '1.5px dashed #ffffffaa', borderRadius: 3, flexShrink: 0 }} />
-              <span style={{ fontSize: 16, color: '#94a3b8' }}>Electiva</span>
+              <span style={{ fontSize: 14, color: 'var(--text-soft)' }}>Electiva</span>
             </div>
             {dragDropMode && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 3, background: '#ef4444', border: '1px solid #dc2626', flexShrink: 0 }} />
-                <span style={{ fontSize: 16, color: '#fca5a5' }}>Prereq invalido</span>
+                <span style={{ fontSize: 14, color: '#ffafaf' }}>Prereq invalido</span>
               </div>
             )}
           </>
@@ -192,7 +191,7 @@ export default function Sidebar({
       </div>
 
       {currentCount > 0 && !displayPlan && (
-        <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155', background: '#0d1e3a' }}>
+        <div className="sidebar-section-accent-blue" style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-main)' }}>
           <SectionTitle
             color="#93c5fd"
             collapsed={collapsedSections.has('encurso')}
@@ -210,7 +209,7 @@ export default function Sidebar({
       )}
 
       {takenCount > 0 && !displayPlan && (
-        <div style={{ padding: '8px 12px', borderBottom: '1px solid #334155', background: '#0f2b1a' }}>
+        <div className="sidebar-section-accent-green" style={{ padding: '8px 12px', borderBottom: '1px solid var(--border-main)' }}>
           <SectionTitle
             color="#86efac"
             collapsed={collapsedSections.has('tomadas')}
@@ -232,13 +231,13 @@ export default function Sidebar({
                 style={{
                   marginTop: 8,
                   width: '100%',
-                  background: '#166534',
-                  border: '1px solid #16a34a',
-                  borderRadius: 6,
-                  color: '#86efac',
-                  fontSize: 16,
+                  background: '#145f3d',
+                  border: '1px solid #2ca86d',
+                  borderRadius: 9,
+                  color: '#b7ffd7',
+                  fontSize: 14,
                   fontWeight: 600,
-                  padding: '5px 0',
+                  padding: '7px 0',
                   cursor: 'pointer',
                 }}
               >
@@ -250,7 +249,7 @@ export default function Sidebar({
       )}
 
       {displayPlan && (
-        <div style={{ borderBottom: '1px solid #1e4027', background: '#0f2b1a' }}>
+        <div className="sidebar-section-accent-green" style={{ borderBottom: '1px solid rgba(81, 161, 112, 0.45)' }}>
           <div style={{ padding: '8px 12px' }}>
             <SectionTitle
               color={scheduleWarning ? '#fb923c' : dragDropMode ? '#a78bfa' : '#34d399'}
@@ -270,12 +269,12 @@ export default function Sidebar({
                     role="alert"
                     style={{
                       marginTop: 8,
-                      padding: '6px 8px',
+                      padding: '7px 9px',
                       background: '#450a0a',
                       border: '1px solid #b91c1c',
-                      borderRadius: 5,
-                      fontSize: 14,
-                      color: '#fca5a5',
+                      borderRadius: 7,
+                      fontSize: 13,
+                      color: '#ffb7b7',
                       lineHeight: 1.4,
                     }}
                   >
@@ -287,12 +286,12 @@ export default function Sidebar({
                     role="alert"
                     style={{
                       marginTop: 8,
-                      padding: '6px 8px',
+                      padding: '7px 9px',
                       background: '#450a0a',
                       border: '1px solid #b91c1c',
-                      borderRadius: 5,
-                      fontSize: 14,
-                      color: '#fca5a5',
+                      borderRadius: 7,
+                      fontSize: 13,
+                      color: '#ffb7b7',
                       lineHeight: 1.4,
                     }}
                   >
@@ -306,11 +305,11 @@ export default function Sidebar({
                     width: '100%',
                     background: copyStatus === 'copied' ? '#14532d' : '#0f172a',
                     border: `1px solid ${copyStatus === 'copied' ? '#16a34a' : copyStatus === 'error' ? '#f87171' : '#334155'}`,
-                    borderRadius: 6,
+                    borderRadius: 9,
                     color: copyStatus === 'copied' ? '#86efac' : copyStatus === 'error' ? '#f87171' : '#94a3b8',
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: 600,
-                    padding: '5px 0',
+                    padding: '7px 0',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
                   }}
@@ -322,13 +321,13 @@ export default function Sidebar({
                   style={{
                     marginTop: 6,
                     width: '100%',
-                    background: '#0f172a',
-                    border: '1px solid #334155',
-                    borderRadius: 6,
-                    color: '#94a3b8',
-                    fontSize: 16,
+                    background: 'rgba(7, 22, 42, 0.86)',
+                    border: '1px solid var(--border-main)',
+                    borderRadius: 9,
+                    color: 'var(--text-soft)',
+                    fontSize: 14,
                     fontWeight: 600,
-                    padding: '5px 0',
+                    padding: '7px 0',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
                   }}

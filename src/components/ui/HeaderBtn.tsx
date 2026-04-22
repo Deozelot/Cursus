@@ -24,16 +24,16 @@ export default function HeaderBtn({
       title={title}
       className="header-btn"
       style={{
-        background: active ? `${color}22` : '#0f172a',
-        border: `1px solid ${active ? color : '#334155'}`,
-        borderRadius: 6,
-        color: active ? color : '#94a3b8',
-        fontSize: 16,
-        fontWeight: 600,
-        padding: '5px 10px',
+        background: active ? `${color}26` : 'rgba(7, 22, 42, 0.82)',
+        border: `1px solid ${active ? color : 'var(--border-main)'}`,
+        borderRadius: 9,
+        color: active ? color : 'var(--text-soft)',
+        fontSize: 14,
+        fontWeight: 700,
+        padding: '7px 11px',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.4 : 1,
-        transition: 'all 0.15s',
+        opacity: disabled ? 0.42 : 1,
+        transition: 'all 0.18s',
         whiteSpace: 'nowrap',
       }}
     >
