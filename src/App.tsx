@@ -571,24 +571,7 @@ export default function App() {
               aria-label="Máximo de créditos por semestre"
               onChange={(e) => {
                 const value = e.target.value;
-            
-                // Allow empty temporarily for better UX
-                if (value === '') {
-                  setMaxCredits('');
-                  return;
-                }
-            
-                const parsed = Number(value);
-            
-                if (!isNaN(parsed)) {
-                  setMaxCredits(Math.min(4, Math.max(24, parsed)));
-                }
-              }}
-              onBlur={() => {
-                // Normalize on blur
-                if (maxCredits === '') {
-                  setMaxCredits(18);
-                }
+                  setMaxCredits(Math.min(4, Math.max(24, Number(parsed)));
               }}
               style={{
                 width: 52,
@@ -606,10 +589,6 @@ export default function App() {
               onFocus={(e) => {
                 e.target.style.border = '1px solid #3b82f6';
                 e.target.style.boxShadow = '0 0 0 2px rgba(59,130,246,0.3)';
-              }}
-              onBlurCapture={(e) => {
-                e.target.style.border = '1px solid #334155';
-                e.target.style.boxShadow = 'none';
               }}
             />
             </div>
