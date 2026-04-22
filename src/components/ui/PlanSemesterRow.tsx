@@ -1,3 +1,5 @@
+import { AlertTriangle } from 'lucide-react';
+import Icon from './Icon';
 import { AREA_META } from '../../types';
 import type { Course } from '../../types';
 import type { ScheduledSemester } from '../../utils/scheduler';
@@ -44,7 +46,7 @@ export default function PlanSemesterRow({
         </span>
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           {semViolations > 0 && (
-            <span style={{ fontSize: 13, color: '#ffb7b7', fontWeight: 700 }}>⚠{semViolations}</span>
+            <span style={{ fontSize: 13, color: '#ffb7b7', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 2 }}><Icon icon={AlertTriangle} size={12} />{semViolations}</span>
           )}
           <span
             style={{
@@ -93,7 +95,7 @@ export default function PlanSemesterRow({
               {course.name}
             </span>
             <span style={{ fontSize: 12, color: isViolating ? '#ffb7b7' : 'var(--text-muted)', marginLeft: 'auto', flexShrink: 0 }}>
-              {isViolating ? '⚠' : `${course.credits}cr`}
+              {isViolating ? <Icon icon={AlertTriangle} size={12} /> : `${course.credits}cr`}
             </span>
           </div>
         );

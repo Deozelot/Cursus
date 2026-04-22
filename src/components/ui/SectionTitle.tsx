@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { ChevronRight, ChevronDown } from 'lucide-react';
 
 interface SectionTitleProps {
   children: ReactNode;
@@ -45,7 +46,7 @@ export default function SectionTitle({
         }}
       >
         <span>{children}</span>
-        <span style={{ fontSize: 10, opacity: 0.6, marginLeft: 6 }}>{collapsed ? '▶' : '▼'}</span>
+        {collapsed ? <ChevronRight size={12} strokeWidth={2.25} style={{ opacity: 0.6, marginLeft: 6, flexShrink: 0 }} /> : <ChevronDown size={12} strokeWidth={2.25} style={{ opacity: 0.6, marginLeft: 6, flexShrink: 0 }} />}
       </button>
     );
   }

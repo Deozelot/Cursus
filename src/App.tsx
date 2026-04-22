@@ -85,7 +85,13 @@ export default function App() {
   });
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const [searchQuery, setSearchQuery] = useState('');
-  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('cursus:collapsedSections');
+      if (raw) return new Set(JSON.parse(raw) as string[]);
+    } catch { /* ignore corrupt data */ }
+    return new Set(['leyenda', 'stats']);
+  });
   const [dragDropMode, setDragDropMode] = useState(false);
   const [customSemesters, setCustomSemesters] = useState<ScheduledSemester[] | null>(null);
 
@@ -252,6 +258,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('cursus:currentIds', JSON.stringify([...currentIds])); }, [currentIds]);
   useEffect(() => { localStorage.setItem('cursus:hiddenAreas', JSON.stringify([...hiddenAreas])); }, [hiddenAreas]);
   useEffect(() => { localStorage.setItem('cursus:maxCredits', String(maxCredits)); }, [maxCredits]);
+  useEffect(() => { localStorage.setItem('cursus:collapsedSections', JSON.stringify([...collapsedSections])); }, [collapsedSections]);
 
   const handleCourseDrop = useCallback((courseId: string, targetSem: number) => {
     const course = allCourses.find((c) => c.id === courseId);

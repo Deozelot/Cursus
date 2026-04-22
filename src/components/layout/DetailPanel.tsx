@@ -1,3 +1,5 @@
+import { X, Check } from 'lucide-react';
+import Icon from '../ui/Icon';
 import { courses as allCourses } from '../../data/courses';
 import { AREA_META } from '../../types';
 import type { Course } from '../../types';
@@ -75,16 +77,17 @@ export default function DetailPanel({
           style={{
             position: 'absolute', top: 8, right: 10,
             background: 'rgba(2,8,18,0.38)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '50%',
-            color: '#fff', cursor: 'pointer', width: 22, height: 22,
+            color: '#fff', cursor: 'pointer',
+            width: isMobile ? 40 : 32, height: isMobile ? 40 : 32,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 16, lineHeight: 1,
           }}
         >
-          ×
+          <Icon icon={X} size={14} />
         </button>
         {taken && (
-          <span style={{ fontSize: 12, color: '#d2ffe6', fontWeight: 700, marginBottom: 2, display: 'block', letterSpacing: '0.06em' }}>
-            ✓ TOMADA
+          <span style={{ fontSize: 12, color: '#d2ffe6', fontWeight: 700, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4, letterSpacing: '0.06em' }}>
+            <Icon icon={Check} size={12} /> TOMADA
           </span>
         )}
         <p style={{ margin: '0 0 2px', fontSize: 12, fontFamily: 'monospace', color: 'rgba(255,255,255,0.72)', fontWeight: 700 }}>
@@ -155,7 +158,7 @@ function Badge({ children }: { children: React.ReactNode }) {
 function DetailSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 12 }}>
-      <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.09em', color: 'var(--text-soft)', display: 'flex', justifyContent: 'space-between' }}>
+      <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.09em', color: 'var(--text-soft)', display: 'flex', justifyContent: 'space-between' }}>
         {title}
         <span style={{ background: 'rgba(7, 22, 42, 0.78)', border: '1px solid var(--border-main)', borderRadius: 999, padding: '0 7px', color: 'var(--text-soft)' }}>{count}</span>
       </p>
@@ -184,7 +187,7 @@ function CourseChip({ course, color, taken, onClick }: { course: Course; color: 
           {course.code}
         </span>{' '}
         - {course.name}
-        {taken && <span style={{ marginLeft: 4, color: '#86efac' }}>✓</span>}
+        {taken && <Icon icon={Check} size={12} style={{ marginLeft: 4, color: '#86efac' }} />}
       </span>
     </button>
   );
