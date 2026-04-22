@@ -570,8 +570,11 @@ export default function App() {
               inputMode="numeric"
               aria-label="Máximo de créditos por semestre"
               onChange={(e) => {
-                const value = e.target.value;
-                  setMaxCredits(Math.min(4, Math.max(24, Number(parsed))));
+                const parsed = Number(e.target.value);
+            
+                if (isNaN(parsed)) return;
+            
+                setMaxCredits(Math.min(99, Math.max(1, parsed)));
               }}
               style={{
                 width: 52,
