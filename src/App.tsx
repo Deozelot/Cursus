@@ -571,7 +571,7 @@ export default function App() {
               aria-label="Máximo de créditos por semestre"
               onChange={(e) => {
                 const value = e.target.value;
-                  setMaxCredits(Math.min(4, Math.max(24, Number(parsed)));
+                  setMaxCredits(Math.min(4, Math.max(24, Number(parsed))));
               }}
               style={{
                 width: 52,
