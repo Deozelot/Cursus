@@ -112,7 +112,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
   const [dragDropMode, setDragDropMode] = useState(false);
-  const [customSemesters, setCustomsemesters] = useState<Scheduledter[] | null>(null);
+  const [customSemesters, setCustomSemesters] = useState<ScheduledSemester[] | null>(null);
 
   // ── Responsive breakpoints ─────────────────────────────────────────────────
   const windowWidth = useWindowWidth();
