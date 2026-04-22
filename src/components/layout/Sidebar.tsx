@@ -1,10 +1,10 @@
-import { courses as allCourses } from '../data/courses';
-import { AREA_META, AREA_ORDER } from '../types';
-import type { AreaType, Course } from '../types';
-import type { PlanResult } from '../utils/scheduler';
-import SectionTitle from './SectionTitle';
-import InfoRow from './InfoRow';
-import PlanSemesterRow from './PlanSemesterRow';
+import { courses as allCourses } from '../../data/courses';
+import { AREA_META, AREA_ORDER } from '../../types';
+import type { AreaType, Course } from '../../types';
+import type { PlanResult } from '../../utils/scheduler';
+import SectionTitle from '../ui/SectionTitle';
+import InfoRow from '../ui/InfoRow';
+import PlanSemesterRow from '../ui/PlanSemesterRow';
 
 interface SidebarProps {
   isMobile: boolean;

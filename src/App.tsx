@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
-import StudyPlanGraph from './components/StudyPlanGraph';
+import StudyPlanGraph from './components/graph/StudyPlanGraph';
 import { useWindowWidth } from './hooks/useWindowWidth';
 import { courses as allCourses } from './data/courses';
 import { getAncestors, getDescendants } from './utils/graph';
@@ -8,9 +8,9 @@ import type { PlanResult, ScheduledSemester } from './utils/scheduler';
 import { AREA_META } from './types';
 import type { AreaType } from './types';
 import { exportPlanToPdf } from './utils/pdfExport';
-import Header from './components/Header';
-import Sidebar from './components/Sidebar';
-import DetailPanel from './components/DetailPanel';
+import Header from './components/layout/Header';
+import Sidebar from './components/layout/Sidebar';
+import DetailPanel from './components/layout/DetailPanel';
 
 function computeViolations(
   semesters: ScheduledSemester[],
