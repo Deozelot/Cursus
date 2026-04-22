@@ -22,23 +22,31 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
   const [hovered, setHovered] = useState(false);
 
   // ── Visual state resolution ────────────────────────────────────────────────
-  let bg = meta.bg;
-  let borderStyle = `1.5px solid ${meta.border}`;
-  let boxShadow = '0 10px 16px rgba(0,0,0,0.28)';
-  let opacity = dimmed ? 0.55 : 1;
-  let filterStyle = dimmed ? 'saturate(0.35)' : 'none';
+  // taken/current keep solid coloured fills; all other states use neutral surface
+  const isNeutral = !taken && !current;
 
-  if (taken) {
-    bg = '#155236';
-    borderStyle = '2px solid #16a34a';
-    boxShadow = '0 0 0 1px #16a34a55, 0 10px 16px rgba(0,0,0,0.26)';
-    opacity = 0.9;
-  } else if (current) {
-    bg = '#1d3f74';
-    borderStyle = '2px solid #56afff';
-    boxShadow = '0 0 0 1px #56afff55, 0 10px 16px rgba(0,0,0,0.26)';
-    opacity = 0.95;
-  } else if (violation) {
+  let bgGradient = isNeutral
+    ? 'linear-gradient(180deg, #0f2038, #0a1628)'
+    : taken
+    ? 'linear-gradient(180deg, #155236, #155236dd)'
+    : 'linear-gradient(180deg, #1d3f74, #1d3f74dd)';
+
+  let borderStyle = isNeutral
+    ? '1px solid rgba(255,255,255,0.08)'
+    : taken
+    ? '2px solid #16a34a'
+    : '2px solid #56afff';
+
+  let boxShadow = isNeutral
+    ? '0 10px 16px rgba(0,0,0,0.28)'
+    : taken
+    ? '0 0 0 1px #16a34a55, 0 10px 16px rgba(0,0,0,0.26)'
+    : '0 0 0 1px #56afff55, 0 10px 16px rgba(0,0,0,0.26)';
+
+  let opacity = dimmed ? 0.55 : isNeutral ? 1 : taken ? 0.9 : 0.95;
+  const filterStyle = dimmed ? 'saturate(0.35)' : 'none';
+
+  if (violation && isNeutral) {
     borderStyle = '2px solid #ef4444';
     boxShadow = '0 0 0 2px #ef444455, 0 0 12px 2px #ef444422';
   } else if (highlight === 'selected') {
@@ -49,19 +57,21 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
     boxShadow = '0 0 0 2.5px #f87171, 0 0 10px 2px #f8717155';
   }
 
-  if (course.isElective && !taken && !current && !violation) {
-    borderStyle = '1.5px dashed #ffffffaa';
+  if (course.isElective && isNeutral && !violation) {
+    borderStyle = '1.5px dashed rgba(255,255,255,0.28)';
   }
 
-  if (hovered && !highlight && !taken && !current && !violation) {
+  if (hovered && !highlight && isNeutral && !violation) {
     boxShadow = '0 0 0 2px rgba(160,214,255,0.38), 0 12px 20px rgba(0,0,0,0.34)';
   }
 
   const cursor = markMode ? 'crosshair' : dragDropMode && !taken ? 'grab' : 'pointer';
 
-  // Top-right badge: taken > current > planned semester > credit count
+  // Top-right badge
   let badgeText: string;
   let badgeBg: string;
+  let badgeBorder: string | undefined;
+
   if (taken) {
     badgeText = '';
     badgeBg = '#16a34a';
@@ -73,8 +83,11 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
     badgeBg = planSemColor(plannedSemester);
   } else {
     badgeText = `${course.credits} cr`;
-    badgeBg = 'rgba(221, 235, 255, 0.24)';
+    badgeBg = `${meta.bg}33`;
+    badgeBorder = meta.border;
   }
+
+  const leftPad = isNeutral ? 13 : 8;
 
   return (
     <>
@@ -85,13 +98,16 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
       />
 
       <div
+        role="button"
+        tabIndex={0}
         onClick={() => onSelect(course.id)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(course.id); } }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{
           width: '100%',
           height: '100%',
-          background: `linear-gradient(180deg, ${bg}, ${bg}dd)`,
+          background: bgGradient,
           border: borderStyle,
           borderRadius: 10,
           cursor,
@@ -107,6 +123,22 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
           position: 'relative',
         }}
       >
+        {/* 5px left category stripe — only for neutral cards */}
+        {isNeutral && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 5,
+              background: meta.bg,
+              borderRadius: '10px 0 0 10px',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+
         {/* Mark-mode hover ring indicator */}
         {markMode && !taken && !current && (
           <div
@@ -126,8 +158,8 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
-            padding: '6px 8px 4px',
-            borderBottom: '1px solid rgba(219,233,255,0.2)',
+            padding: `6px 8px 4px ${leftPad}px`,
+            borderBottom: '1px solid rgba(219,233,255,0.12)',
           }}
         >
           <span
@@ -146,6 +178,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
           <span
             style={{
               background: badgeBg,
+              border: badgeBorder ? `1px solid ${badgeBorder}` : undefined,
               color: '#fff',
               fontSize: 12,
               fontWeight: 700,
@@ -172,7 +205,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             fontSize: 18,
             fontWeight: 600,
             lineHeight: 1.35,
-            padding: '0 8px 5px',
+            padding: `0 8px 5px ${leftPad}px`,
             flexGrow: 1,
             display: 'flex',
             alignItems: 'center',
@@ -193,7 +226,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
               : current
               ? 'rgba(59,130,246,0.22)'
               : 'rgba(5,14,31,0.34)',
-            padding: '3px 8px',
+            padding: `3px 8px 3px ${leftPad}px`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -210,10 +243,21 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
               ? 'Electiva'
               : `Sem. ${course.semester}`}
           </span>
-          {!taken && !current && !violation && course.prerequisites.length > 0 && (
-            <span style={{ color: '#ffffffbb', fontSize: 12 }}>
-              {course.prerequisites.length} prereq
-              {course.prerequisites.length > 1 ? 's' : ''}
+          {/* Area label for neutral cards (replaces prereq count) */}
+          {isNeutral && !violation && (
+            <span
+              style={{
+                color: meta.bg,
+                fontSize: 11,
+                opacity: 0.8,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                maxWidth: '56%',
+                textAlign: 'right',
+              }}
+            >
+              {meta.label}
             </span>
           )}
         </div>
