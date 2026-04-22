@@ -65,7 +65,7 @@ const nodeTypes: NodeTypes = {
 // ── Semester header node builders ─────────────────────────────────────────────
 
 const ORIG_SEMESTER_CREDITS = [15, 18, 18, 18, 17, 18, 16, 14];
-const HEADER_WIDTH = 190;
+const HEADER_WIDTH = NODE_WIDTH;
 // Centers the header inside its lane (lane = col_x+2 … col_x+COL_WIDTH-2)
 const HEADER_X_OFFSET = Math.floor((COL_WIDTH - 4 - HEADER_WIDTH) / 2) + 2; // = 40
 
