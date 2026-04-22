@@ -535,13 +535,13 @@ export default function App() {
                   transition: 'left 0.2s',
                 }} />
               </div>
-              <span style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' }}>Ocultar tomadas</span>
+              <span style={{ fontSize: 16, color: '#94a3b8', whiteSpace: 'nowrap' }}>Ocultar tomadas</span>
             </button>
           )}
 
           {/* Max credits input + generate plan */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-            <label htmlFor="max-credits-input" style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap', cursor: 'default' }}>Máx cr/sem:</label>
+            <label htmlFor="max-credits-input" style={{ fontSize: 16, color: '#94a3b8', whiteSpace: 'nowrap', cursor: 'default' }}>Máx cr/sem:</label>
             <input
               id="max-credits-input"
               type="number"
@@ -555,7 +555,7 @@ export default function App() {
                 border: '1px solid #334155',
                 borderRadius: 5,
                 color: '#e2e8f0',
-                fontSize: 12,
+                fontSize: 16,
                 fontWeight: 600,
                 padding: '4px 6px',
                 textAlign: 'center',
@@ -652,13 +652,13 @@ export default function App() {
                 border: `1px solid ${searchQuery ? '#60a5fa' : '#334155'}`,
                 borderRadius: 6,
                 color: '#e2e8f0',
-                fontSize: 12,
+                fontSize: 16,
                 padding: '5px 8px',
                 outline: 'none',
               }}
             />
             {searchMatchIds !== null && (
-              <p style={{ margin: '4px 0 0', fontSize: 10, color: '#94a3b8' }}>
+              <p style={{ margin: '4px 0 0', fontSize: 16, color: '#94a3b8' }}>
                 {searchMatchIds.size} resultado{searchMatchIds.size !== 1 ? 's' : ''}
               </p>
             )}
@@ -703,7 +703,7 @@ export default function App() {
                       border: `1px solid ${meta.border}`,
                     }}
                   />
-                  <span style={{ fontSize: 11, color: '#cbd5e1', textAlign: 'left', lineHeight: 1.3 }}>
+                  <span style={{ fontSize: 16, color: '#cbd5e1', textAlign: 'left', lineHeight: 1.3 }}>
                     {meta.label}
                   </span>
                 </button>
@@ -730,17 +730,17 @@ export default function App() {
                 ].map(({ color, border, label }) => (
                   <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
                     <span style={{ width: 12, height: 12, borderRadius: 3, background: color, border: `1px solid ${border}`, flexShrink: 0 }} />
-                    <span style={{ fontSize: 11, color: '#94a3b8' }}>{label}</span>
+                    <span style={{ fontSize: 16, color: '#94a3b8' }}>{label}</span>
                   </div>
                 ))}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
                   <span style={{ width: 12, height: 12, border: '1.5px dashed #ffffffaa', borderRadius: 3, flexShrink: 0 }} />
-                  <span style={{ fontSize: 11, color: '#94a3b8' }}>Electiva</span>
+                  <span style={{ fontSize: 16, color: '#94a3b8' }}>Electiva</span>
                 </div>
                 {dragDropMode && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
                     <span style={{ width: 12, height: 12, borderRadius: 3, background: '#ef4444', border: '1px solid #dc2626', flexShrink: 0 }} />
-                    <span style={{ fontSize: 11, color: '#fca5a5' }}>Prereq inválido</span>
+                    <span style={{ fontSize: 16, color: '#fca5a5' }}>Prereq inválido</span>
                   </div>
                 )}
               </>
@@ -794,7 +794,7 @@ export default function App() {
                       border: '1px solid #16a34a',
                       borderRadius: 6,
                       color: '#86efac',
-                      fontSize: 11,
+                      fontSize: 16,
                       fontWeight: 600,
                       padding: '5px 0',
                       cursor: 'pointer',
@@ -833,7 +833,7 @@ export default function App() {
                           background: '#450a0a',
                           border: '1px solid #b91c1c',
                           borderRadius: 5,
-                          fontSize: 10,
+                          fontSize: 14,
                           color: '#fca5a5',
                           lineHeight: 1.4,
                         }}
@@ -850,7 +850,7 @@ export default function App() {
                           background: '#450a0a',
                           border: '1px solid #b91c1c',
                           borderRadius: 5,
-                          fontSize: 10,
+                          fontSize: 14,
                           color: '#fca5a5',
                           lineHeight: 1.4,
                         }}
@@ -867,7 +867,7 @@ export default function App() {
                         border: `1px solid ${copyStatus === 'copied' ? '#16a34a' : copyStatus === 'error' ? '#f87171' : '#334155'}`,
                         borderRadius: 6,
                         color: copyStatus === 'copied' ? '#86efac' : copyStatus === 'error' ? '#f87171' : '#94a3b8',
-                        fontSize: 11,
+                        fontSize: 16,
                         fontWeight: 600,
                         padding: '5px 0',
                         cursor: 'pointer',
@@ -885,7 +885,7 @@ export default function App() {
                         border: '1px solid #334155',
                         borderRadius: 6,
                         color: '#94a3b8',
-                        fontSize: 11,
+                        fontSize: 16,
                         fontWeight: 600,
                         padding: '5px 0',
                         cursor: 'pointer',
@@ -1002,7 +1002,7 @@ function HeaderBtn({
         border: `1px solid ${active ? color : '#334155'}`,
         borderRadius: 6,
         color: active ? color : '#94a3b8',
-        fontSize: 12,
+        fontSize: 16,
         fontWeight: 600,
         padding: '5px 10px',
         cursor: disabled ? 'not-allowed' : 'pointer',
@@ -1028,7 +1028,7 @@ function SectionTitle({
   onToggle?: () => void;
 }) {
   const baseStyle: React.CSSProperties = {
-    fontSize: 11,
+    fontSize: 16,
     fontWeight: 700,
     textTransform: 'uppercase',
     letterSpacing: '0.08em',
@@ -1058,7 +1058,7 @@ function SectionTitle({
         }}
       >
         <span>{children}</span>
-        <span style={{ fontSize: 8, opacity: 0.5, marginLeft: 4 }}>{collapsed ? '▶' : '▼'}</span>
+        <span style={{ fontSize: 12, opacity: 0.5, marginLeft: 4 }}>{collapsed ? '▶' : '▼'}</span>
       </button>
     );
   }
@@ -1069,8 +1069,8 @@ function SectionTitle({
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
-      <span style={{ fontSize: 12, color: '#94a3b8' }}>{label}</span>
-      <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>{value}</span>
+      <span style={{ fontSize: 16, color: '#94a3b8' }}>{label}</span>
+      <span style={{ fontSize: 16, color: '#94a3b8', fontWeight: 600 }}>{value}</span>
     </div>
   );
 }
@@ -1108,19 +1108,19 @@ function PlanSemesterRow({
           marginBottom: 4,
         }}
       >
-        <span style={{ fontSize: 11, fontWeight: 700, color }}>
+        <span style={{ fontSize: 16, fontWeight: 700, color }}>
           Semestre {sem.semester}
         </span>
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           {semViolations > 0 && (
-            <span style={{ fontSize: 9, color: '#fca5a5', fontWeight: 700 }}>⚠{semViolations}</span>
+            <span style={{ fontSize: 14, color: '#fca5a5', fontWeight: 700 }}>⚠{semViolations}</span>
           )}
           <span
             style={{
               background: `${color}22`,
               border: `1px solid ${color}55`,
               borderRadius: 10,
-              fontSize: 10,
+              fontSize: 14,
               color,
               padding: '1px 6px',
             }}
@@ -1153,14 +1153,14 @@ function PlanSemesterRow({
                 flexShrink: 0,
               }}
             />
-            <span style={{ fontSize: 10, color: isViolating ? '#fca5a5' : '#94a3b8', lineHeight: 1.3 }}>
+            <span style={{ fontSize: 14, color: isViolating ? '#fca5a5' : '#94a3b8', lineHeight: 1.3 }}>
               <span style={{ color: isViolating ? '#fca5a5' : '#cbd5e1', fontFamily: 'monospace', fontWeight: 600 }}>
                 {course.code}
               </span>{' '}
               <span style={{ color: '#64748b' }}>·</span>{' '}
               {course.name}
             </span>
-            <span style={{ fontSize: 9, color: isViolating ? '#fca5a5' : '#475569', marginLeft: 'auto', flexShrink: 0 }}>
+            <span style={{ fontSize: 14, color: isViolating ? '#fca5a5' : '#475569', marginLeft: 'auto', flexShrink: 0 }}>
               {isViolating ? '⚠' : `${course.credits}cr`}
             </span>
           </div>
@@ -1250,20 +1250,20 @@ function DetailPanel({
             background: 'rgba(0,0,0,0.3)', border: 'none', borderRadius: '50%',
             color: '#fff', cursor: 'pointer', width: 22, height: 22,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 14, lineHeight: 1,
+            fontSize: 16, lineHeight: 1,
           }}
         >
           ×
         </button>
         {taken && (
-          <span style={{ fontSize: 10, color: '#86efac', fontWeight: 700, marginBottom: 2, display: 'block' }}>
+          <span style={{ fontSize: 14, color: '#86efac', fontWeight: 700, marginBottom: 2, display: 'block' }}>
             ✓ TOMADA
           </span>
         )}
-        <p style={{ margin: '0 0 2px', fontSize: 10, fontFamily: 'monospace', color: 'rgba(255,255,255,0.7)', fontWeight: 700 }}>
+        <p style={{ margin: '0 0 2px', fontSize: 14, fontFamily: 'monospace', color: 'rgba(255,255,255,0.7)', fontWeight: 700 }}>
           {course.code}
         </p>
-        <h2 style={{ margin: '0 24px 6px 0', fontSize: 13, fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>
+        <h2 style={{ margin: '0 24px 6px 0', fontSize: 16, fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>
           {course.name}
         </h2>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -1271,7 +1271,7 @@ function DetailPanel({
           <Badge>Semestre {course.semester}</Badge>
           {course.isElective && <Badge>Electiva</Badge>}
         </div>
-        <p style={{ margin: '5px 0 0', fontSize: 10, color: 'rgba(255,255,255,0.6)' }}>{meta.label}</p>
+        <p style={{ margin: '5px 0 0', fontSize: 14, color: 'rgba(255,255,255,0.6)' }}>{meta.label}</p>
       </div>
 
       {/* Scrollable body */}
@@ -1320,7 +1320,7 @@ function DetailPanel({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', fontSize: 10, fontWeight: 600, borderRadius: 4, padding: '2px 7px' }}>
+    <span style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', fontSize: 14, fontWeight: 600, borderRadius: 4, padding: '2px 7px' }}>
       {children}
     </span>
   );
@@ -1329,7 +1329,7 @@ function Badge({ children }: { children: React.ReactNode }) {
 function DetailSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 12 }}>
-      <p style={{ margin: '0 0 5px', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
+      <p style={{ margin: '0 0 5px', fontSize: 14, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
         {title}
         <span style={{ background: '#334155', borderRadius: 8, padding: '0 5px', color: '#94a3b8' }}>{count}</span>
       </p>
@@ -1353,7 +1353,7 @@ function CourseChip({ course, color, taken, onClick }: { course: Course; color: 
       }}
     >
       <span style={{ width: 8, height: 8, borderRadius: 2, background: taken ? '#16a34a' : meta.bg, flexShrink: 0 }} />
-      <span style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.3 }}>
+      <span style={{ fontSize: 14, color: '#94a3b8', lineHeight: 1.3 }}>
         <span style={{ color: taken ? '#86efac' : '#cbd5e1', fontWeight: 600, fontFamily: 'monospace' }}>
           {course.code}
         </span>{' '}
@@ -1365,5 +1365,5 @@ function CourseChip({ course, color, taken, onClick }: { course: Course; color: 
 }
 
 function Muted({ children }: { children: React.ReactNode }) {
-  return <p style={{ margin: 0, fontSize: 11, color: '#475569', fontStyle: 'italic' }}>{children}</p>;
+  return <p style={{ margin: 0, fontSize: 14, color: '#475569', fontStyle: 'italic' }}>{children}</p>;
 }
