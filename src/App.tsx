@@ -85,6 +85,12 @@ export default function App() {
   );
   const [dragDropMode, setDragDropMode] = useState(false);
   const [customSemesters, setCustomSemesters] = useState<ScheduledSemester[] | null>(null);
+  const [theme, setTheme] = usePersistedState<'dark' | 'light'>(
+    'cursus:theme',
+    'dark',
+    (v) => v,
+    (raw) => (raw === 'light' ? 'light' : 'dark'),
+  );
 
   // ── Responsive breakpoints ─────────────────────────────────────────────────
   const windowWidth = useWindowWidth();
@@ -231,6 +237,10 @@ export default function App() {
     if (!displayPlan) return;
     exportPlanToPdf(displayPlan, maxCredits);
   }, [displayPlan, maxCredits]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -405,6 +415,8 @@ export default function App() {
         onToggleHideTaken={toggleHideTaken}
         maxCredits={maxCredits}
         onMaxCreditsChange={setMaxCredits}
+        theme={theme}
+        onThemeChange={setTheme}
         onToggleMarkTaken={toggleMarkTaken}
         onToggleMarkCurrent={toggleMarkCurrent}
         onGeneratePlan={handleGeneratePlan}

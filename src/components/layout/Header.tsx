@@ -23,6 +23,8 @@ interface HeaderProps {
   onToggleHideTaken: () => void;
   maxCredits: number;
   onMaxCreditsChange: (value: number) => void;
+  theme: 'dark' | 'light';
+  onThemeChange: (theme: 'dark' | 'light') => void;
   onToggleMarkTaken: () => void;
   onToggleMarkCurrent: () => void;
   onGeneratePlan: () => void;
@@ -48,6 +50,8 @@ export default function Header({
   onToggleHideTaken,
   maxCredits,
   onMaxCreditsChange,
+  theme,
+  onThemeChange,
   onToggleMarkTaken,
   onToggleMarkCurrent,
   onGeneratePlan,
@@ -183,6 +187,8 @@ export default function Header({
           onToggleHideTaken={onToggleHideTaken}
           maxCredits={maxCredits}
           onMaxCreditsChange={onMaxCreditsChange}
+          theme={theme}
+          onThemeChange={onThemeChange}
         />
 
         <HeaderBtn

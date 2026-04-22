@@ -22,6 +22,78 @@
   --shadow-hard: 0 20px 50px rgba(0, 0, 0, 0.5);
 }
 
+/* ── Light mode token overrides ─────────────────────────────────────────── */
+[data-theme="light"] {
+  --bg-root: #eef2fb;
+  --bg-surface: rgba(238, 245, 255, 0.96);
+  --bg-surface-strong: rgba(228, 238, 255, 0.98);
+  --bg-elevated: rgba(216, 230, 255, 0.99);
+  --bg-chip: rgba(60, 100, 180, 0.1);
+  --text-main: #0d1e3c;
+  --text-soft: #2b4272;
+  --text-muted: #5577a8;
+  --border-main: rgba(60, 100, 180, 0.2);
+  --border-strong: rgba(60, 100, 180, 0.42);
+  --shadow-soft: 0 4px 20px rgba(20, 50, 120, 0.1);
+  --shadow-hard: 0 12px 36px rgba(20, 50, 120, 0.18);
+}
+
+[data-theme="light"] body {
+  background: #eef2fb;
+}
+
+[data-theme="light"] .glass-panel {
+  background: rgba(238, 245, 255, 0.96) !important;
+}
+
+[data-theme="light"] .app-header {
+  background: linear-gradient(180deg, rgba(232, 242, 255, 0.98), rgba(220, 234, 255, 0.96)) !important;
+  border-bottom-color: rgba(60, 100, 180, 0.2) !important;
+}
+
+[data-theme="light"] .app-header--mark-mode {
+  background: linear-gradient(180deg, rgba(255, 248, 220, 0.97), rgba(255, 243, 200, 0.94)) !important;
+}
+
+[data-theme="light"] .sidebar-search {
+  background: rgba(210, 226, 255, 0.8) !important;
+  color: var(--text-main) !important;
+}
+
+[data-theme="light"] .sidebar-section-plan {
+  background: rgba(214, 242, 228, 0.9) !important;
+}
+
+[data-theme="light"] .sidebar-section-progress {
+  background: rgba(210, 238, 255, 0.9) !important;
+}
+
+[data-theme="light"] .sidebar-section-accent-blue {
+  background: rgba(210, 230, 255, 0.72) !important;
+}
+
+[data-theme="light"] .sidebar-section-accent-green {
+  background: rgba(210, 242, 225, 0.72) !important;
+}
+
+[data-theme="light"] .react-flow__controls-button {
+  background: rgba(232, 242, 255, 0.96) !important;
+  color: var(--text-soft) !important;
+  fill: var(--text-soft) !important;
+}
+
+[data-theme="light"] .react-flow__controls-button:hover {
+  background: rgba(214, 230, 255, 0.99) !important;
+}
+
+[data-theme="light"] .settings-popover {
+  background: rgba(235, 244, 255, 0.99);
+}
+
+[data-theme="light"] .header-segmented {
+  background: rgba(220, 234, 255, 0.72);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -35,11 +107,7 @@ html, body, #root {
 }
 
 body {
-  background:
-    radial-gradient(circle at 13% 16%, rgba(65, 215, 255, 0.16), transparent 38%),
-    radial-gradient(circle at 83% 0%, rgba(248, 191, 88, 0.15), transparent 38%),
-    radial-gradient(circle at 78% 86%, rgba(71, 209, 140, 0.12), transparent 44%),
-    linear-gradient(145deg, #030916 0%, #09172d 54%, #061021 100%);
+  background: #0a1222;
   color: var(--text-main);
   font-family: 'Manrope', 'Segoe UI', sans-serif;
 }
@@ -170,9 +238,6 @@ body {
 .graph-container {
   width: 100%;
   height: 100%;
-  background:
-    radial-gradient(circle at 10% 90%, rgba(65, 215, 255, 0.08), transparent 32%),
-    radial-gradient(circle at 86% 8%, rgba(248, 191, 88, 0.08), transparent 36%);
 }
 
 .graph-container--mark-mode {
