@@ -26,7 +26,7 @@ function computeViolations(
       const s = sem.semester;
       for (const prereqId of course.prerequisites) {
         if (takenIds.has(prereqId) || currentIds.has(prereqId)) continue;
-        const prereqSem = semesterOf.get(prereqId);
+        const prereqSem = terOf.get(prereqId);
         if (prereqSem === undefined || prereqSem >= s) {
           violations.add(course.id);
           break;
@@ -84,7 +84,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
   const [dragDropMode, setDragDropMode] = useState(false);
-  const [customSemesters, setCustomSemesters] = useState<ScheduledSemester[] | null>(null);
+  const [customters, setCustomters] = useState<Scheduledter[] | null>(null);
 
   // ── Responsive breakpoints ─────────────────────────────────────────────────
   const windowWidth = useWindowWidth();
@@ -540,28 +540,79 @@ export default function App() {
           )}
 
           {/* Max credits input + generate plan */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-            <label htmlFor="max-credits-input" style={{ fontSize: 16, color: '#94a3b8', whiteSpace: 'nowrap', cursor: 'default' }}>Máx cr/sem:</label>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              flexShrink: 0,
+            }}
+            >
+            <label
+              htmlFor="max-credits-input"
+              style={{
+                fontSize: 14,
+                color: '#94a3b8',
+                whiteSpace: 'nowrap',
+                cursor: 'default',
+              }}
+            >
+              Máx cr/sem:
+            </label>
+            
             <input
               id="max-credits-input"
               type="number"
               value={maxCredits}
-              min={1}
-              max={99}
-              onChange={(e) => setMaxCredits(Math.min(99, Math.max(1, parseInt(e.target.value) || 1)))}
+              min={4}
+              max={24}
+              step={1}
+              inputMode="numeric"
+              aria-label="Máximo de créditos por semestre"
+              onChange={(e) => {
+                const value = e.target.value;
+            
+                // Allow empty temporarily for better UX
+                if (value === '') {
+                  setMaxCredits('');
+                  return;
+                }
+            
+                const parsed = Number(value);
+            
+                if (!isNaN(parsed)) {
+                  setMaxCredits(Math.min(99, Math.max(1, parsed)));
+                }
+              }}
+              onBlur={() => {
+                // Normalize on blur
+                if (!maxCredits || isNaN(maxCredits)) {
+                  setMaxCredits(18);
+                }
+              }}
               style={{
-                width: 46,
+                width: 52,
                 background: '#0f172a',
                 border: '1px solid #334155',
-                borderRadius: 5,
+                borderRadius: 6,
                 color: '#e2e8f0',
-                fontSize: 16,
+                fontSize: 14,
                 fontWeight: 600,
-                padding: '4px 6px',
+                padding: '6px 8px',
                 textAlign: 'center',
+                outline: 'none',
+                transition: 'border 0.2s, box-shadow 0.2s',
+              }}
+              onFocus={(e) => {
+                e.target.style.border = '1px solid #3b82f6';
+                e.target.style.boxShadow = '0 0 0 2px rgba(59,130,246,0.3)';
+              }}
+              onBlurCapture={(e) => {
+                e.target.style.border = '1px solid #334155';
+                e.target.style.boxShadow = 'none';
               }}
             />
-          </div>
+            </div>
 
           <HeaderBtn
             onClick={handleGeneratePlan}
