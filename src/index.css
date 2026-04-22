@@ -141,6 +141,8 @@ body {
 }
 
 .app-header {
+  position: relative;
+  z-index: 20;
   background: linear-gradient(180deg, rgba(11, 30, 59, 0.92), rgba(10, 24, 48, 0.78));
   border-bottom: 1px solid var(--border-main);
   backdrop-filter: blur(12px);
@@ -454,7 +456,7 @@ body {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   padding: 10px;
-  z-index: 100;
+  z-index: 1000;
 }
 
 .settings-popover-row {
