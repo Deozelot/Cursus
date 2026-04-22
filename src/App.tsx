@@ -397,6 +397,7 @@ export default function App() {
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="app-shell">
+      <a href="#graph" className="skip-link">Saltar al grafo</a>
       <Header
         isMobile={isMobile}
         sidebarOpen={sidebarOpen}
@@ -457,7 +458,7 @@ export default function App() {
         />
 
         {/* ── Main graph ─────────────────────────────────────────────────────── */}
-        <main className="app-graph-main">
+        <main id="graph" className="app-graph-main">
           <StudyPlanGraph
             selectedId={selectedId}
             ancestors={ancestors}

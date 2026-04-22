@@ -15,7 +15,6 @@ import '@xyflow/react/dist/style.css';
 
 import CourseNode from './CourseNode';
 import { courses as allCourses } from '../../data/courses';
-import { AREA_META } from '../../types';
 import type { AreaType, CourseNodeData } from '../../types';
 import type { PlanResult } from '../../utils/scheduler';
 import { buildPlannedSemesterMap } from '../../utils/scheduler';
@@ -253,6 +252,7 @@ export default function StudyPlanGraphCanvas({
         onNodeDragStop={handleNodeDragStop}
         nodesConnectable={false}
         translateExtent={translateExtent}
+        fitViewOptions={{ padding: 0.1, duration: 300 }}
         minZoom={0.1}
         maxZoom={2}
         defaultEdgeOptions={{ type: 'smoothstep' }}
@@ -266,11 +266,11 @@ export default function StudyPlanGraphCanvas({
               if (node.id.startsWith('lane-')) return 'transparent';
               if (node.id.startsWith('header-')) return '#1e293b';
               const d = node.data as Partial<CourseNodeData>;
-              if (d.course) {
-                if (d.taken) return '#14532d';
-                if (d.current) return '#1c3a6e';
-                return AREA_META[d.course.area].bg;
-              }
+              if (!d.course) return '#475569';
+              if (d.taken) return '#22c55e';
+              if (d.current) return '#3b82f6';
+              if (d.highlight === 'selected') return '#f59e0b';
+              if (d.highlight) return '#60a5fa';
               return '#475569';
             }}
             style={{

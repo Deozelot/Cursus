@@ -274,6 +274,164 @@ body {
   border-radius: 6px;
 }
 
+/* ── Skip link (P1.6 a11y) ──────────────────────────────────────────────── */
+.skip-link {
+  position: absolute;
+  top: -48px;
+  left: 8px;
+  background: var(--accent-cyan);
+  color: #000f1a;
+  padding: 8px 16px;
+  border-radius: 0 0 8px 8px;
+  font-weight: 700;
+  font-size: 14px;
+  z-index: 200;
+  text-decoration: none;
+  transition: top 0.18s;
+}
+.skip-link:focus {
+  top: 0;
+}
+
+/* ── Header 3-zone layout ───────────────────────────────────────────────── */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.header-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ── Segmented "Marcar:" control (P1.1) ─────────────────────────────────── */
+.header-segmented {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(7, 22, 42, 0.72);
+  border: 1px solid var(--border-main);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.header-segmented-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 0 6px 0 4px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-family: 'Space Grotesk', 'Manrope', sans-serif;
+}
+
+.header-segmented-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+  font-family: 'Space Grotesk', 'Manrope', sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.header-segmented-btn:hover {
+  background: rgba(146, 188, 255, 0.12);
+  color: var(--text-main);
+}
+
+.header-segmented-btn[aria-pressed='true'] {
+  background: rgba(146, 188, 255, 0.18);
+  color: var(--text-main);
+}
+
+.header-segmented-btn kbd {
+  background: rgba(146, 188, 255, 0.18);
+  border-radius: 4px;
+  font-family: 'Space Grotesk', 'Manrope', sans-serif;
+  font-size: 11px;
+  padding: 1px 5px;
+  color: var(--text-main);
+  font-style: normal;
+}
+
+/* ── Settings popover (P1.4) ────────────────────────────────────────────── */
+.settings-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 220px;
+  background: rgba(9, 23, 48, 0.97);
+  border: 1px solid var(--border-main);
+  border-radius: 12px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 10px;
+  z-index: 100;
+}
+
+.settings-popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px;
+  gap: 10px;
+}
+
+.settings-popover-label {
+  font-size: 13px;
+  color: var(--text-soft);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* ── Sidebar accent borders (P1.3) ──────────────────────────────────────── */
+.sidebar-section-plan {
+  border-left: 3px solid #34d399;
+  background: rgba(9, 51, 35, 0.5) !important;
+}
+
+.sidebar-section-progress {
+  border-left: 3px solid var(--accent-cyan);
+  background: rgba(13, 39, 78, 0.54) !important;
+}
+
+/* ── Search placeholder colour (P1.6) ───────────────────────────────────── */
+.sidebar-search::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* ── Reduced motion (P1.6) ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .detail-panel {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(141, 187, 249, 0.62);
 }
