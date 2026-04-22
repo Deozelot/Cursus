@@ -19,6 +19,7 @@ interface SidebarProps {
   onToggleSection: (id: string) => void;
   hiddenAreas: Set<AreaType>;
   onToggleArea: (area: AreaType) => void;
+  onClearHiddenAreas: () => void;
   dragDropMode: boolean;
   currentCount: number;
   currentStats: { count: number; credits: number };
@@ -47,6 +48,7 @@ export default function Sidebar({
   onToggleSection,
   hiddenAreas,
   onToggleArea,
+  onClearHiddenAreas,
   dragDropMode,
   currentCount,
   currentStats,
@@ -107,7 +109,18 @@ export default function Sidebar({
             outline: 'none',
           }}
         />
-        {searchMatchIds !== null && (
+        {searchMatchIds !== null && searchMatchIds.size === 0 && (
+          <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic' }}>0 resultados</p>
+            <button
+              onClick={() => onSearchChange('')}
+              style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: 12, cursor: 'pointer', padding: '2px 4px', fontWeight: 600 }}
+            >
+              Limpiar búsqueda
+            </button>
+          </div>
+        )}
+        {searchMatchIds !== null && searchMatchIds.size > 0 && (
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--text-soft)' }}>
             {searchMatchIds.size} resultado{searchMatchIds.size !== 1 ? 's' : ''}
           </p>
@@ -226,25 +239,40 @@ export default function Sidebar({
             >
               Áreas - clic para filtrar
             </SectionTitle>
-            {!collapsedSections.has('areas') && AREA_ORDER.map((area) => {
-              const meta = AREA_META[area];
-              const hidden = hiddenAreas.has(area);
-              return (
-                <button
-                  key={area}
-                  onClick={() => onToggleArea(area)}
-                  className="area-filter-btn"
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 7, width: '100%',
-                    background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
-                    opacity: hidden ? 0.3 : 1, transition: 'opacity 0.15s',
-                  }}
-                >
-                  <span style={{ width: 14, height: 14, borderRadius: 4, background: meta.bg, flexShrink: 0, border: `1px solid ${meta.border}` }} />
-                  <span style={{ fontSize: 14, color: 'var(--text-main)', textAlign: 'left', lineHeight: 1.3 }}>{meta.label}</span>
-                </button>
-              );
-            })}
+            {!collapsedSections.has('areas') && (
+            <>
+              {hiddenAreas.size === AREA_ORDER.length && (
+                <div style={{ margin: '6px 0', padding: '7px 9px', background: 'rgba(248,191,88,0.08)', border: '1px solid rgba(248,191,88,0.3)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ fontSize: 12, color: '#f8bf58' }}>Todas las áreas están ocultas</span>
+                  <button
+                    onClick={onClearHiddenAreas}
+                    style={{ background: 'none', border: 'none', color: '#f8bf58', fontSize: 12, cursor: 'pointer', fontWeight: 700, padding: '2px 4px', whiteSpace: 'nowrap' }}
+                  >
+                    Mostrar todas
+                  </button>
+                </div>
+              )}
+              {AREA_ORDER.map((area) => {
+                const meta = AREA_META[area];
+                const hidden = hiddenAreas.has(area);
+                return (
+                  <button
+                    key={area}
+                    onClick={() => onToggleArea(area)}
+                    className="area-filter-btn"
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 7, width: '100%',
+                      background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
+                      opacity: hidden ? 0.3 : 1, transition: 'opacity 0.15s',
+                    }}
+                  >
+                    <span style={{ width: 14, height: 14, borderRadius: 4, background: meta.bg, flexShrink: 0, border: `1px solid ${meta.border}` }} />
+                    <span style={{ fontSize: 14, color: 'var(--text-main)', textAlign: 'left', lineHeight: 1.3 }}>{meta.label}</span>
+                  </button>
+                );
+              })}
+            </>
+          )}
           </div>
 
           {/* No plan: Progreso */}
@@ -311,25 +339,40 @@ export default function Sidebar({
           >
             Áreas - clic para filtrar
           </SectionTitle>
-          {!collapsedSections.has('areas') && AREA_ORDER.map((area) => {
-            const meta = AREA_META[area];
-            const hidden = hiddenAreas.has(area);
-            return (
-              <button
-                key={area}
-                onClick={() => onToggleArea(area)}
-                className="area-filter-btn"
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 7, width: '100%',
-                  background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
-                  opacity: hidden ? 0.3 : 1, transition: 'opacity 0.15s',
-                }}
-              >
-                <span style={{ width: 14, height: 14, borderRadius: 4, background: meta.bg, flexShrink: 0, border: `1px solid ${meta.border}` }} />
-                <span style={{ fontSize: 14, color: 'var(--text-main)', textAlign: 'left', lineHeight: 1.3 }}>{meta.label}</span>
-              </button>
-            );
-          })}
+          {!collapsedSections.has('areas') && (
+            <>
+              {hiddenAreas.size === AREA_ORDER.length && (
+                <div style={{ margin: '6px 0', padding: '7px 9px', background: 'rgba(248,191,88,0.08)', border: '1px solid rgba(248,191,88,0.3)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ fontSize: 12, color: '#f8bf58' }}>Todas las áreas están ocultas</span>
+                  <button
+                    onClick={onClearHiddenAreas}
+                    style={{ background: 'none', border: 'none', color: '#f8bf58', fontSize: 12, cursor: 'pointer', fontWeight: 700, padding: '2px 4px', whiteSpace: 'nowrap' }}
+                  >
+                    Mostrar todas
+                  </button>
+                </div>
+              )}
+              {AREA_ORDER.map((area) => {
+                const meta = AREA_META[area];
+                const hidden = hiddenAreas.has(area);
+                return (
+                  <button
+                    key={area}
+                    onClick={() => onToggleArea(area)}
+                    className="area-filter-btn"
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 7, width: '100%',
+                      background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
+                      opacity: hidden ? 0.3 : 1, transition: 'opacity 0.15s',
+                    }}
+                  >
+                    <span style={{ width: 14, height: 14, borderRadius: 4, background: meta.bg, flexShrink: 0, border: `1px solid ${meta.border}` }} />
+                    <span style={{ fontSize: 14, color: 'var(--text-main)', textAlign: 'left', lineHeight: 1.3 }}>{meta.label}</span>
+                  </button>
+                );
+              })}
+            </>
+          )}
         </div>
       )}
 

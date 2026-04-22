@@ -4,66 +4,23 @@ import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import { AREA_META } from '../../types';
 import type { CourseFlowNode } from '../../types';
-
-// Palette of 12 distinct colours for planned-semester badges (cycles if > 12 semesters)
-const PLAN_SEM_COLORS = [
-  '#2563eb', '#7c3aed', '#db2777', '#dc2626',
-  '#d97706', '#16a34a', '#0891b2', '#7c3aed',
-  '#4f46e5', '#0d9488', '#b45309', '#6d28d9',
-];
-
-function planSemColor(n: number) {
-  return PLAN_SEM_COLORS[(n - 1) % PLAN_SEM_COLORS.length];
-}
+import { resolveNodeStyle } from '../../utils/courseNodeStyle';
+import { planSemColor } from '../../utils/planColors';
 
 function CourseNode({ data }: NodeProps<CourseFlowNode>) {
   const { course, highlight, dimmed, taken, current, markMode, plannedSemester, violation, dragDropMode, onSelect } = data;
   const meta = AREA_META[course.area];
   const [hovered, setHovered] = useState(false);
 
-  // ── Visual state resolution ────────────────────────────────────────────────
-  // taken/current keep solid coloured fills; all other states use neutral surface
-  const isNeutral = !taken && !current;
-
-  let bgGradient = isNeutral
-    ? 'linear-gradient(180deg, #0f2038, #0a1628)'
-    : taken
-    ? 'linear-gradient(180deg, #155236, #155236dd)'
-    : 'linear-gradient(180deg, #1d3f74, #1d3f74dd)';
-
-  let borderStyle = isNeutral
-    ? '1px solid rgba(255,255,255,0.08)'
-    : taken
-    ? '2px solid #16a34a'
-    : '2px solid #56afff';
-
-  let boxShadow = isNeutral
-    ? '0 10px 16px rgba(0,0,0,0.28)'
-    : taken
-    ? '0 0 0 1px #16a34a55, 0 10px 16px rgba(0,0,0,0.26)'
-    : '0 0 0 1px #56afff55, 0 10px 16px rgba(0,0,0,0.26)';
-
-  let opacity = dimmed ? 0.55 : isNeutral ? 1 : taken ? 0.9 : 0.95;
-  const filterStyle = dimmed ? 'saturate(0.35)' : 'none';
-
-  if (violation && isNeutral) {
-    borderStyle = '2px solid #ef4444';
-    boxShadow = '0 0 0 2px #ef444455, 0 0 12px 2px #ef444422';
-  } else if (highlight === 'selected') {
-    boxShadow = '0 0 0 3px #fbbf24, 0 0 18px 4px #fbbf2455';
-  } else if (highlight === 'prereq') {
-    boxShadow = '0 0 0 2.5px #60a5fa, 0 0 10px 2px #60a5fa55';
-  } else if (highlight === 'dependent') {
-    boxShadow = '0 0 0 2.5px #f87171, 0 0 10px 2px #f8717155';
-  }
-
-  if (course.isElective && isNeutral && !violation) {
-    borderStyle = '1.5px dashed rgba(255,255,255,0.28)';
-  }
-
-  if (hovered && !highlight && isNeutral && !violation) {
-    boxShadow = '0 0 0 2px rgba(160,214,255,0.38), 0 12px 20px rgba(0,0,0,0.34)';
-  }
+  const { bgGradient, borderStyle, boxShadow, opacity, filterStyle, isNeutral } = resolveNodeStyle({
+    taken,
+    current,
+    dimmed,
+    highlight,
+    violation,
+    isElective: course.isElective ?? false,
+    hovered,
+  });
 
   const cursor = markMode ? 'crosshair' : dragDropMode && !taken ? 'grab' : 'pointer';
 

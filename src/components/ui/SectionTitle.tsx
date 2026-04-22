@@ -4,24 +4,29 @@ import { ChevronRight, ChevronDown } from 'lucide-react';
 interface SectionTitleProps {
   children: ReactNode;
   color?: string;
+  level?: 'primary' | 'secondary';
   collapsed?: boolean;
   onToggle?: () => void;
 }
 
 export default function SectionTitle({
   children,
-  color = '#94a3b8',
+  color,
+  level = 'primary',
   collapsed,
   onToggle,
 }: SectionTitleProps) {
+  const isPrimary = level === 'primary';
+  const resolvedColor = color ?? (isPrimary ? '#94a3b8' : 'var(--text-muted)');
+
   const baseStyle: CSSProperties = {
-    fontSize: 12,
+    fontSize: isPrimary ? 12 : 11,
     fontWeight: 700,
     textTransform: 'uppercase',
     letterSpacing: '0.1em',
-    color,
+    color: resolvedColor,
     paddingBottom: 5,
-    borderBottom: '1px solid var(--border-main)',
+    borderBottom: `${isPrimary ? 2 : 1}px solid var(--border-main)`,
     margin: 0,
   };
 
@@ -38,7 +43,7 @@ export default function SectionTitle({
           width: '100%',
           background: 'none',
           border: 'none',
-          borderBottom: '1px solid var(--border-main)',
+          borderBottom: `${isPrimary ? 2 : 1}px solid var(--border-main)`,
           cursor: 'pointer',
           padding: '0 0 5px',
           marginBottom: collapsed ? 0 : 7,
@@ -46,7 +51,9 @@ export default function SectionTitle({
         }}
       >
         <span>{children}</span>
-        {collapsed ? <ChevronRight size={12} strokeWidth={2.25} style={{ opacity: 0.6, marginLeft: 6, flexShrink: 0 }} /> : <ChevronDown size={12} strokeWidth={2.25} style={{ opacity: 0.6, marginLeft: 6, flexShrink: 0 }} />}
+        {collapsed
+          ? <ChevronRight size={12} strokeWidth={2.25} style={{ opacity: 0.6, marginLeft: 6, flexShrink: 0 }} />
+          : <ChevronDown size={12} strokeWidth={2.25} style={{ opacity: 0.6, marginLeft: 6, flexShrink: 0 }} />}
       </button>
     );
   }
