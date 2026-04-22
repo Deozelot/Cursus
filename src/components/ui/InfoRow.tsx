@@ -5,9 +5,9 @@ interface InfoRowProps {
 
 export default function InfoRow({ label, value }: InfoRowProps) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
-      <span style={{ fontSize: 16, color: '#94a3b8' }}>{label}</span>
-      <span style={{ fontSize: 16, color: '#94a3b8', fontWeight: 600 }}>{value}</span>
+    <div className="info-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <span className="info-row-label" style={{ fontSize: 13 }}>{label}</span>
+      <span className="info-row-value" style={{ fontSize: 13, fontWeight: 700 }}>{value}</span>
     </div>
   );
 }

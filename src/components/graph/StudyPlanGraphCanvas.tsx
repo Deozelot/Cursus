@@ -258,8 +258,8 @@ export default function StudyPlanGraphCanvas({
         defaultEdgeOptions={{ type: 'smoothstep' }}
         proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#334155" />
-        <Controls style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8 }} />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="rgba(133, 174, 229, 0.35)" />
+        <Controls style={{ background: 'rgba(12, 28, 53, 0.9)', border: '1px solid var(--border-main)', borderRadius: 10 }} />
         {showMiniMap && (
           <MiniMap
             nodeColor={(node) => {
@@ -274,9 +274,9 @@ export default function StudyPlanGraphCanvas({
               return '#475569';
             }}
             style={{
-              background: '#0f172a',
-              border: '1px solid #334155',
-              borderRadius: 8,
+              background: 'rgba(7, 20, 39, 0.9)',
+              border: '1px solid var(--border-main)',
+              borderRadius: 10,
             }}
             maskColor="rgba(0,0,0,0.5)"
           />

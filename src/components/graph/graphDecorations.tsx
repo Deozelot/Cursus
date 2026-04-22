@@ -17,9 +17,9 @@ export const GhostNode = memo(() => (
     style={{
       width: '100%',
       height: '100%',
-      border: '2px dashed rgba(255,255,255,0.22)',
-      borderRadius: 7,
-      background: 'rgba(255,255,255,0.04)',
+      border: '2px dashed rgba(172, 213, 255, 0.36)',
+      borderRadius: 10,
+      background: 'rgba(157, 205, 255, 0.08)',
       pointerEvents: 'none',
       boxSizing: 'border-box',
     }}
@@ -31,9 +31,9 @@ export const PlaceholderNode = memo(() => (
     style={{
       width: '100%',
       height: '100%',
-      border: '2px dashed #a78bfa',
-      borderRadius: 7,
-      background: 'rgba(167,139,250,0.08)',
+      border: '2px dashed #8dc3ff',
+      borderRadius: 10,
+      background: 'rgba(141,195,255,0.14)',
       pointerEvents: 'none',
       boxSizing: 'border-box',
       display: 'flex',
@@ -41,7 +41,7 @@ export const PlaceholderNode = memo(() => (
       justifyContent: 'center',
     }}
   >
-    <span style={{ color: '#a78bfa', fontSize: 13, fontWeight: 600, opacity: 0.8, userSelect: 'none' }}>
+    <span style={{ color: '#8dc3ff', fontSize: 12, fontWeight: 700, opacity: 0.9, userSelect: 'none', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
       soltar aquí
     </span>
   </div>
@@ -69,19 +69,21 @@ function makeHeaderNode(
     position: { x: x + HEADER_X_OFFSET, y: 4 },
     data: { label: `${label}\n${sub}` },
     style: {
-      background: clickable ? '#1e3347' : '#1a2744',
-      border: clickable ? '1px solid #fbbf2466' : '1px solid #2d4a6e',
-      borderRadius: 6,
-      color: clickable ? '#fbbf24' : '#93c5fd',
-      fontSize: 20,
+      background: clickable ? 'rgba(27, 50, 82, 0.86)' : 'rgba(17, 35, 64, 0.84)',
+      border: clickable ? '1px solid rgba(248,191,88,0.5)' : '1px solid rgba(141,195,255,0.4)',
+      borderRadius: 10,
+      color: clickable ? '#f8bf58' : '#9ed1ff',
+      fontSize: 14,
       fontWeight: 700,
-      padding: '6px 12px',
+      padding: '7px 12px',
       pointerEvents: clickable ? 'auto' : 'none',
       cursor: clickable ? 'pointer' : 'default',
       width: 190,
       textAlign: 'center',
       whiteSpace: 'pre-wrap',
-      lineHeight: 1.5,
+      lineHeight: 1.45,
+      fontFamily: "'Space Grotesk', 'Manrope', sans-serif",
+      boxShadow: '0 10px 20px rgba(0,0,0,0.24)',
     },
     selectable: false,
     draggable: false,
@@ -102,9 +104,9 @@ function makeLaneNode(id: string, colX: number, index: number, height: number): 
     style: {
       width: COL_WIDTH - 4,
       height,
-      background: index % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.04)',
-      border: '1px solid rgba(255,255,255,0.06)',
-      borderRadius: 8,
+      background: index % 2 === 0 ? 'rgba(144, 190, 255, 0.04)' : 'rgba(144, 190, 255, 0.08)',
+      border: '1px solid rgba(147, 195, 255, 0.13)',
+      borderRadius: 12,
       pointerEvents: 'none',
     },
     selectable: false,

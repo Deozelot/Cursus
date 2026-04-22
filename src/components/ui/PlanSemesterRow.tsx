@@ -25,9 +25,10 @@ export default function PlanSemesterRow({
 
   return (
     <div
+      className="plan-semester-row"
       style={{
-        padding: '6px 12px',
-        borderBottom: '1px solid #1e293b',
+        padding: '7px 12px',
+        borderBottom: '1px solid rgba(146, 188, 255, 0.2)',
       }}
     >
       <div
@@ -38,21 +39,22 @@ export default function PlanSemesterRow({
           marginBottom: 4,
         }}
       >
-        <span style={{ fontSize: 16, fontWeight: 700, color }}>
+        <span style={{ fontSize: 14, fontWeight: 700, color, fontFamily: "'Space Grotesk', 'Manrope', sans-serif" }}>
           Semestre {sem.semester}
         </span>
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           {semViolations > 0 && (
-            <span style={{ fontSize: 14, color: '#fca5a5', fontWeight: 700 }}>⚠{semViolations}</span>
+            <span style={{ fontSize: 13, color: '#ffb7b7', fontWeight: 700 }}>⚠{semViolations}</span>
           )}
           <span
             style={{
               background: `${color}22`,
               border: `1px solid ${color}55`,
-              borderRadius: 10,
-              fontSize: 14,
+              borderRadius: 999,
+              fontSize: 12,
               color,
-              padding: '1px 6px',
+              padding: '1px 7px',
+              fontWeight: 700,
             }}
           >
             {sem.totalCredits} cr
@@ -71,7 +73,7 @@ export default function PlanSemesterRow({
               display: 'flex',
               alignItems: 'center',
               gap: 5,
-              marginBottom: 2,
+              marginBottom: 3,
             }}
           >
             <span
@@ -83,14 +85,14 @@ export default function PlanSemesterRow({
                 flexShrink: 0,
               }}
             />
-            <span style={{ fontSize: 14, color: isViolating ? '#fca5a5' : '#94a3b8', lineHeight: 1.3 }}>
+            <span style={{ fontSize: 13, color: isViolating ? '#ffb7b7' : 'var(--text-soft)', lineHeight: 1.3 }}>
               <span style={{ color: isViolating ? '#fca5a5' : '#cbd5e1', fontFamily: 'monospace', fontWeight: 600 }}>
                 {course.code}
               </span>{' '}
-              <span style={{ color: '#64748b' }}>·</span>{' '}
+              <span style={{ color: 'var(--text-muted)' }}>·</span>{' '}
               {course.name}
             </span>
-            <span style={{ fontSize: 14, color: isViolating ? '#fca5a5' : '#475569', marginLeft: 'auto', flexShrink: 0 }}>
+            <span style={{ fontSize: 12, color: isViolating ? '#ffb7b7' : 'var(--text-muted)', marginLeft: 'auto', flexShrink: 0 }}>
               {isViolating ? '⚠' : `${course.credits}cr`}
             </span>
           </div>

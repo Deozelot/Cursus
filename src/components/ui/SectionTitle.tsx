@@ -14,13 +14,13 @@ export default function SectionTitle({
   onToggle,
 }: SectionTitleProps) {
   const baseStyle: CSSProperties = {
-    fontSize: 16,
+    fontSize: 12,
     fontWeight: 700,
     textTransform: 'uppercase',
-    letterSpacing: '0.08em',
+    letterSpacing: '0.1em',
     color,
-    paddingBottom: 4,
-    borderBottom: '1px solid #1e3a52',
+    paddingBottom: 5,
+    borderBottom: '1px solid var(--border-main)',
     margin: 0,
   };
 
@@ -28,6 +28,7 @@ export default function SectionTitle({
     return (
       <button
         onClick={onToggle}
+        className="section-title"
         style={{
           ...baseStyle,
           display: 'flex',
@@ -36,18 +37,18 @@ export default function SectionTitle({
           width: '100%',
           background: 'none',
           border: 'none',
-          borderBottom: '1px solid #1e3a52',
+          borderBottom: '1px solid var(--border-main)',
           cursor: 'pointer',
-          padding: '0 0 4px',
+          padding: '0 0 5px',
           marginBottom: collapsed ? 0 : 7,
           userSelect: 'none',
         }}
       >
         <span>{children}</span>
-        <span style={{ fontSize: 12, opacity: 0.5, marginLeft: 4 }}>{collapsed ? '▶' : '▼'}</span>
+        <span style={{ fontSize: 10, opacity: 0.6, marginLeft: 6 }}>{collapsed ? '▶' : '▼'}</span>
       </button>
     );
   }
 
-  return <p style={{ ...baseStyle, marginBottom: 7 }}>{children}</p>;
+  return <p className="section-title" style={{ ...baseStyle, marginBottom: 7 }}>{children}</p>;
 }

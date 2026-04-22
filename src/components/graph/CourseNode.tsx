@@ -23,18 +23,18 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
   // ── Visual state resolution ────────────────────────────────────────────────
   let bg = meta.bg;
   let borderStyle = `1.5px solid ${meta.border}`;
-  let boxShadow = '0 1px 4px rgba(0,0,0,0.35)';
+  let boxShadow = '0 10px 16px rgba(0,0,0,0.28)';
   let opacity = dimmed ? 0.38 : 1;
 
   if (taken) {
-    bg = '#14532d';
+    bg = '#155236';
     borderStyle = '2px solid #16a34a';
-    boxShadow = '0 0 0 1px #16a34a55';
+    boxShadow = '0 0 0 1px #16a34a55, 0 10px 16px rgba(0,0,0,0.26)';
     opacity = 0.9;
   } else if (current) {
-    bg = '#1c3a6e';
-    borderStyle = '2px solid #3b82f6';
-    boxShadow = '0 0 0 1px #3b82f655';
+    bg = '#1d3f74';
+    borderStyle = '2px solid #56afff';
+    boxShadow = '0 0 0 1px #56afff55, 0 10px 16px rgba(0,0,0,0.26)';
     opacity = 0.95;
   } else if (violation) {
     borderStyle = '2px solid #ef4444';
@@ -52,7 +52,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
   }
 
   if (hovered && !highlight && !taken && !current && !violation) {
-    boxShadow = '0 0 0 2px rgba(255,255,255,0.18), 0 2px 8px rgba(0,0,0,0.5)';
+    boxShadow = '0 0 0 2px rgba(160,214,255,0.38), 0 12px 20px rgba(0,0,0,0.34)';
   }
 
   const cursor = markMode ? 'crosshair' : dragDropMode && !taken ? 'grab' : 'pointer';
@@ -65,13 +65,13 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
     badgeBg = '#16a34a';
   } else if (current) {
     badgeText = '►';
-    badgeBg = '#2563eb';
+    badgeBg = '#2f7ddd';
   } else if (plannedSemester !== null) {
     badgeText = `S${plannedSemester}`;
     badgeBg = planSemColor(plannedSemester);
   } else {
     badgeText = `${course.credits} cr`;
-    badgeBg = 'rgba(255,255,255,0.2)';
+    badgeBg = 'rgba(221, 235, 255, 0.24)';
   }
 
   return (
@@ -89,13 +89,13 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         style={{
           width: '100%',
           height: '100%',
-          background: bg,
+          background: `linear-gradient(180deg, ${bg}, ${bg}dd)`,
           border: borderStyle,
-          borderRadius: 7,
+          borderRadius: 10,
           cursor,
           boxShadow,
           opacity,
-          transition: 'opacity 0.18s, box-shadow 0.18s',
+          transition: 'opacity 0.2s, box-shadow 0.2s, transform 0.2s',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -110,7 +110,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             style={{
               position: 'absolute',
               inset: 0,
-              borderRadius: 6,
+              borderRadius: 8,
               border: '2px dashed rgba(255,255,255,0.25)',
               pointerEvents: 'none',
             }}
@@ -124,15 +124,15 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             justifyContent: 'space-between',
             alignItems: 'flex-start',
             padding: '6px 8px 4px',
-            borderBottom: '1px solid rgba(255,255,255,0.1)',
+            borderBottom: '1px solid rgba(219,233,255,0.2)',
           }}
         >
           <span
             style={{
               color: taken ? '#86efac' : current ? '#93c5fd' : meta.text,
-              fontSize: 14,
+              fontSize: 12,
               fontWeight: 700,
-              letterSpacing: '0.02em',
+              letterSpacing: '0.05em',
               lineHeight: 1.2,
               fontFamily: 'monospace',
               opacity: 0.95,
@@ -144,10 +144,10 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             style={{
               background: badgeBg,
               color: '#fff',
-              fontSize: 14,
+              fontSize: 12,
               fontWeight: 700,
-              borderRadius: 4,
-              padding: '1px 6px',
+              borderRadius: 999,
+              padding: '1px 7px',
               lineHeight: 1.4,
               marginLeft: 4,
               flexShrink: 0,
@@ -163,14 +163,15 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         <div
           style={{
             color: taken ? '#bbf7d0' : current ? '#bfdbfe' : meta.text,
-            fontSize: 20,
-            fontWeight: 500,
+            fontSize: 18,
+            fontWeight: 600,
             lineHeight: 1.35,
             padding: '0 8px 5px',
             flexGrow: 1,
             display: 'flex',
             alignItems: 'center',
             opacity: (taken || current) ? 0.85 : 0.92,
+            fontFamily: "'Manrope', 'Segoe UI', sans-serif",
           }}
         >
           {taken && (
@@ -188,17 +189,17 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             background: violation
               ? 'rgba(239,68,68,0.25)'
               : taken
-              ? 'rgba(22,163,74,0.3)'
+              ? 'rgba(22,163,74,0.26)'
               : current
-              ? 'rgba(59,130,246,0.25)'
-              : 'rgba(0,0,0,0.25)',
+              ? 'rgba(59,130,246,0.22)'
+              : 'rgba(5,14,31,0.34)',
             padding: '3px 8px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <span style={{ color: violation ? '#fca5a5' : taken ? '#86efac' : current ? '#93c5fd' : '#ffffffbb', fontSize: 14, lineHeight: 1 }}>
+          <span style={{ color: violation ? '#fca5a5' : taken ? '#86efac' : current ? '#93c5fd' : '#ffffffcc', fontSize: 12, lineHeight: 1 }}>
             {taken
               ? 'Tomada'
               : current
@@ -210,7 +211,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
               : `Sem. ${course.semester}`}
           </span>
           {!taken && !current && !violation && course.prerequisites.length > 0 && (
-            <span style={{ color: '#ffffffbb', fontSize: 14 }}>
+            <span style={{ color: '#ffffffbb', fontSize: 12 }}>
               {course.prerequisites.length} prereq
               {course.prerequisites.length > 1 ? 's' : ''}
             </span>

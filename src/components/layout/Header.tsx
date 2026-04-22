@@ -54,15 +54,13 @@ export default function Header({
 }: HeaderProps) {
   return (
     <header
-      className={markMode !== 'none' ? 'app-header app-header--mark-mode' : 'app-header'}
+      className={markMode !== 'none' ? 'app-header app-header--mark-mode glass-panel' : 'app-header glass-panel'}
       style={{
         display: 'flex',
         alignItems: 'center',
         padding: '8px 16px',
-        background: '#1e293b',
-        borderBottom: '1px solid #334155',
         flexShrink: 0,
-        gap: 12,
+        gap: 14,
         flexWrap: 'wrap',
       }}
     >
@@ -73,8 +71,8 @@ export default function Header({
           aria-expanded={sidebarOpen}
           className="header-btn"
           style={{
-            background: 'none', border: '1px solid #334155', borderRadius: 6,
-            color: '#e2e8f0', cursor: 'pointer', padding: '5px 8px',
+            background: 'rgba(11, 31, 56, 0.8)', border: '1px solid var(--border-main)', borderRadius: 9,
+            color: 'var(--text-main)', cursor: 'pointer', padding: '6px 9px',
             fontSize: 16, lineHeight: 1, flexShrink: 0,
           }}
         >
@@ -83,10 +81,10 @@ export default function Header({
       )}
 
       <div style={{ flexShrink: 0 }}>
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.2 }}>
+        <h1 style={{ margin: 0, fontSize: 23, fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.1, fontFamily: "'Space Grotesk', 'Manrope', sans-serif", letterSpacing: '0.02em' }}>
           Cursus
         </h1>
-        <p style={{ margin: '1px 0 0', fontSize: 16, color: '#94a3b8' }}>
+        <p style={{ margin: '1px 0 0', fontSize: 14, color: 'var(--text-soft)' }}>
           Ing. de Sistemas y Computacion · Uniandes · 2026-20
         </p>
       </div>
@@ -94,42 +92,42 @@ export default function Header({
       <div style={{ flex: 1 }} />
 
       {markMode === 'none' && !hasPlan && !dragDropMode && !isMobile && (
-        <p style={{ margin: 0, fontSize: 16, color: '#cbd5e1', flexShrink: 0 }}>
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--text-soft)', flexShrink: 0 }}>
           Clic en nodo → muestra{' '}
-          <span style={{ color: '#60a5fa' }}>prereqs</span> /{' '}
-          <span style={{ color: '#f87171' }}>dependientes</span>
+          <span style={{ color: 'var(--accent-cyan)' }}>prereqs</span> /{' '}
+          <span style={{ color: 'var(--accent-red)' }}>dependientes</span>
         </p>
       )}
 
       {markMode === 'taken' && !isMobile && (
-        <p style={{ margin: 0, fontSize: 16, color: '#fbbf24', flexShrink: 0 }}>
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--accent-gold)', flexShrink: 0 }}>
           ✎ Haz clic en los cursos que ya tomaste
         </p>
       )}
       {markMode === 'current' && !isMobile && (
-        <p style={{ margin: 0, fontSize: 16, color: '#60a5fa', flexShrink: 0 }}>
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--accent-cyan)', flexShrink: 0 }}>
           ► Haz clic en los cursos que estas tomando ahora
         </p>
       )}
 
       {dragDropMode && !isMobile && (
-        <p style={{ margin: 0, fontSize: 16, color: '#a78bfa', flexShrink: 0 }}>
+        <p style={{ margin: 0, fontSize: 14, color: '#92b9ff', flexShrink: 0 }}>
           ✦ Arrastra materias entre semestres para reorganizar
           {violatingCount > 0 && (
-            <span style={{ color: '#fb923c' }}>{' '}· ⚠ {violatingCount} con prereq invalido</span>
+            <span style={{ color: '#ff9d67' }}>{' '}· ⚠ {violatingCount} con prereq invalido</span>
           )}
         </p>
       )}
 
       {displayPlan && !dragDropMode && !isMobile && (
-        <p style={{ margin: 0, fontSize: 16, color: scheduleWarning ? '#fb923c' : '#34d399', flexShrink: 0 }}>
+        <p style={{ margin: 0, fontSize: 14, color: scheduleWarning ? '#ff9d67' : 'var(--accent-green)', flexShrink: 0 }}>
           {scheduleWarning
             ? `⚠ Plan parcial - ${displayPlan.unscheduled.length} materia${displayPlan.unscheduled.length > 1 ? 's' : ''} sin programar`
             : `✓ Plan generado - ${planStats!.semesters} sem · ${planStats!.totalCr} cr restantes`}
         </p>
       )}
 
-      <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap', alignItems: 'center' }}>
         <HeaderBtn
           onClick={onToggleMarkTaken}
           active={markMode === 'taken'}
@@ -167,23 +165,23 @@ export default function Header({
             aria-checked={hideTaken}
             aria-label={hideTaken ? 'Mostrar materias tomadas en el grafo' : 'Ocultar materias tomadas del grafo'}
             className="toggle-btn"
-            style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexShrink: 0, userSelect: 'none', background: 'none', border: 'none', padding: 0 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer', flexShrink: 0, userSelect: 'none', background: 'none', border: 'none', padding: 0 }}
           >
             <div style={{
               width: 30, height: 17, borderRadius: 9, position: 'relative',
-              background: hideTaken ? '#94a3b8' : '#334155',
-              border: '1px solid #475569',
+              background: hideTaken ? '#89b2ec' : 'rgba(99, 130, 176, 0.42)',
+              border: '1px solid rgba(146, 188, 255, 0.46)',
               transition: 'background 0.2s',
               flexShrink: 0,
             }}>
               <div style={{
-                width: 13, height: 13, borderRadius: '50%', background: '#fff',
+                width: 13, height: 13, borderRadius: '50%', background: '#f8fcff',
                 position: 'absolute', top: 1,
                 left: hideTaken ? 15 : 1,
                 transition: 'left 0.2s',
               }} />
             </div>
-            <span style={{ fontSize: 16, color: '#94a3b8', whiteSpace: 'nowrap' }}>Ocultar tomadas</span>
+            <span style={{ fontSize: 14, color: 'var(--text-soft)', whiteSpace: 'nowrap' }}>Ocultar tomadas</span>
           </button>
         )}
 
@@ -199,7 +197,7 @@ export default function Header({
             htmlFor="max-credits-input"
             style={{
               fontSize: 14,
-              color: '#94a3b8',
+              color: 'var(--text-soft)',
               whiteSpace: 'nowrap',
               cursor: 'default',
             }}
@@ -223,20 +221,24 @@ export default function Header({
             }}
             style={{
               width: 52,
-              background: '#0f172a',
-              border: '1px solid #334155',
-              borderRadius: 6,
-              color: '#e2e8f0',
+              background: 'rgba(7, 22, 42, 0.86)',
+              border: '1px solid var(--border-main)',
+              borderRadius: 9,
+              color: 'var(--text-main)',
               fontSize: 14,
-              fontWeight: 600,
+              fontWeight: 700,
               padding: '6px 8px',
               textAlign: 'center',
               outline: 'none',
               transition: 'border 0.2s, box-shadow 0.2s',
             }}
             onFocus={(e) => {
-              e.target.style.border = '1px solid #3b82f6';
-              e.target.style.boxShadow = '0 0 0 2px rgba(59,130,246,0.3)';
+              e.target.style.border = '1px solid var(--accent-cyan)';
+              e.target.style.boxShadow = '0 0 0 2px rgba(65,215,255,0.3)';
+            }}
+            onBlur={(e) => {
+              e.target.style.border = '1px solid var(--border-main)';
+              e.target.style.boxShadow = 'none';
             }}
           />
         </div>
