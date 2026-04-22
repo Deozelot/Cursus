@@ -1,3 +1,5 @@
+import { Menu, X, CalendarDays, Pencil, Check, AlertTriangle, Sparkles, Play } from 'lucide-react';
+import Icon from '../ui/Icon';
 import HeaderBtn from '../ui/HeaderBtn';
 import type { PlanResult } from '../../utils/scheduler';
 
@@ -67,16 +69,18 @@ export default function Header({
       {isMobile && (
         <button
           onClick={onToggleSidebar}
-          aria-label={sidebarOpen ? 'Cerrar menu' : 'Abrir menu'}
+          aria-label={sidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
           aria-expanded={sidebarOpen}
           className="header-btn"
           style={{
             background: 'rgba(11, 31, 56, 0.8)', border: '1px solid var(--border-main)', borderRadius: 9,
-            color: 'var(--text-main)', cursor: 'pointer', padding: '6px 9px',
+            color: 'var(--text-main)', cursor: 'pointer',
+            width: 40, height: 40, padding: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 16, lineHeight: 1, flexShrink: 0,
           }}
         >
-          {sidebarOpen ? 'X' : '☰'}
+          {sidebarOpen ? <Icon icon={X} size={16} /> : <Icon icon={Menu} size={16} />}
         </button>
       )}
 
@@ -85,7 +89,7 @@ export default function Header({
           Cursus
         </h1>
         <p style={{ margin: '1px 0 0', fontSize: 14, color: 'var(--text-soft)' }}>
-          Ing. de Sistemas y Computacion · Uniandes · 2026-20
+          Ing. de Sistemas y Computación · Uniandes · 2026-20
         </p>
       </div>
 
@@ -100,30 +104,32 @@ export default function Header({
       )}
 
       {markMode === 'taken' && !isMobile && (
-        <p style={{ margin: 0, fontSize: 14, color: 'var(--accent-gold)', flexShrink: 0 }}>
-          ✎ Haz clic en los cursos que ya tomaste
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--accent-gold)', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Icon icon={Pencil} size={14} /> Haz clic en los cursos que ya tomaste
         </p>
       )}
       {markMode === 'current' && !isMobile && (
-        <p style={{ margin: 0, fontSize: 14, color: 'var(--accent-cyan)', flexShrink: 0 }}>
-          ► Haz clic en los cursos que estas tomando ahora
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--accent-cyan)', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Icon icon={Play} size={14} /> Haz clic en los cursos que estás tomando ahora
         </p>
       )}
 
       {dragDropMode && !isMobile && (
-        <p style={{ margin: 0, fontSize: 14, color: '#92b9ff', flexShrink: 0 }}>
-          ✦ Arrastra materias entre semestres para reorganizar
+        <p style={{ margin: 0, fontSize: 14, color: '#92b9ff', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Icon icon={Sparkles} size={14} /> Arrastra materias entre semestres para reorganizar
           {violatingCount > 0 && (
-            <span style={{ color: '#ff9d67' }}>{' '}· ⚠ {violatingCount} con prereq invalido</span>
+            <span style={{ color: '#ff9d67', display: 'flex', alignItems: 'center', gap: 4 }}>
+              {' '}· <Icon icon={AlertTriangle} size={13} /> {violatingCount} con prereq inválido
+            </span>
           )}
         </p>
       )}
 
       {displayPlan && !dragDropMode && !isMobile && (
-        <p style={{ margin: 0, fontSize: 14, color: scheduleWarning ? '#ff9d67' : 'var(--accent-green)', flexShrink: 0 }}>
+        <p style={{ margin: 0, fontSize: 14, color: scheduleWarning ? '#ff9d67' : 'var(--accent-green)', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
           {scheduleWarning
-            ? `⚠ Plan parcial - ${displayPlan.unscheduled.length} materia${displayPlan.unscheduled.length > 1 ? 's' : ''} sin programar`
-            : `✓ Plan generado - ${planStats!.semesters} sem · ${planStats!.totalCr} cr restantes`}
+            ? <><Icon icon={AlertTriangle} size={14} /> Plan parcial - {displayPlan.unscheduled.length} materia{displayPlan.unscheduled.length > 1 ? 's' : ''} sin programar</>
+            : <><Icon icon={Check} size={14} /> Plan generado - {planStats!.semesters} sem · {planStats!.totalCr} cr restantes</>}
         </p>
       )}
 
@@ -140,7 +146,7 @@ export default function Header({
               : 'Marcar materias tomadas'
           }
         >
-          ✓ {markMode === 'taken' ? 'Salir' : `Tomadas${takenCount > 0 ? ` (${takenCount})` : ''}`}
+          <Icon icon={Check} size={13} /> {markMode === 'taken' ? 'Salir' : `Tomadas${takenCount > 0 ? ` (${takenCount})` : ''}`}
         </HeaderBtn>
 
         <HeaderBtn
@@ -155,7 +161,7 @@ export default function Header({
               : 'Marcar materias del semestre actual'
           }
         >
-          ► {markMode === 'current' ? 'Salir' : `En curso${currentCount > 0 ? ` (${currentCount})` : ''}`}
+          <Icon icon={Play} size={13} /> {markMode === 'current' ? 'Salir' : `En curso${currentCount > 0 ? ` (${currentCount})` : ''}`}
         </HeaderBtn>
 
         {takenCount > 0 && (
@@ -213,7 +219,7 @@ export default function Header({
             max={24}
             step={1}
             inputMode="numeric"
-            aria-label="Maximo de creditos por semestre"
+            aria-label="Máximo de créditos por semestre"
             onChange={(e) => {
               const parsed = Number(e.target.value);
               if (isNaN(parsed)) return;
@@ -248,9 +254,9 @@ export default function Header({
           active={false}
           color="#34d399"
           disabled={dragDropMode}
-          title={`Genera el horario optimo (max ${maxCredits} cr/semestre)`}
+          title={`Genera el horario óptimo (máx ${maxCredits} cr/semestre)`}
         >
-          📅 Generar plan
+          <Icon icon={CalendarDays} size={13} /> Generar plan
         </HeaderBtn>
 
         {hasPlan && !dragDropMode && (
@@ -260,7 +266,7 @@ export default function Header({
             color="#a78bfa"
             title="Reorganiza el plan arrastrando materias entre semestres"
           >
-            ✏ Editar plan
+            <Icon icon={Pencil} size={13} /> Editar plan
           </HeaderBtn>
         )}
 
@@ -269,9 +275,9 @@ export default function Header({
             onClick={onExitDragDrop}
             active={true}
             color="#a78bfa"
-            title="Salir del modo de edicion"
+            title="Salir del modo de edición"
           >
-            ✓ Listo
+            <Icon icon={Check} size={13} /> Listo
           </HeaderBtn>
         )}
 
@@ -282,7 +288,7 @@ export default function Header({
             color="#f87171"
             title="Limpiar todas las selecciones y el plan"
           >
-            ✕ Reiniciar
+            <Icon icon={X} size={13} /> Reiniciar
           </HeaderBtn>
         )}
       </div>

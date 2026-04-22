@@ -1,3 +1,5 @@
+import { CalendarDays, Copy, Download, Check, X, AlertTriangle } from 'lucide-react';
+import Icon from '../ui/Icon';
 import { courses as allCourses } from '../../data/courses';
 import { AREA_META, AREA_ORDER } from '../../types';
 import type { AreaType, Course } from '../../types';
@@ -91,7 +93,7 @@ export default function Sidebar({
           placeholder="Buscar materia…"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          aria-label="Buscar materia por nombre o codigo"
+          aria-label="Buscar materia por nombre o código"
           style={{
             width: '100%',
             boxSizing: 'border-box',
@@ -114,7 +116,7 @@ export default function Sidebar({
           collapsed={collapsedSections.has('areas')}
           onToggle={() => onToggleSection('areas')}
         >
-          Areas - clic para filtrar
+          Áreas - clic para filtrar
         </SectionTitle>
         {!collapsedSections.has('areas') && AREA_ORDER.map((area) => {
           const meta = AREA_META[area];
@@ -183,7 +185,7 @@ export default function Sidebar({
             {dragDropMode && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 3, background: '#ef4444', border: '1px solid #dc2626', flexShrink: 0 }} />
-                <span style={{ fontSize: 14, color: '#ffafaf' }}>Prereq invalido</span>
+                <span style={{ fontSize: 14, color: '#ffafaf' }}>Prereq inválido</span>
               </div>
             )}
           </>
@@ -202,7 +204,7 @@ export default function Sidebar({
           {!collapsedSections.has('encurso') && (
             <>
               <InfoRow label="Materias" value={`${currentStats.count}`} />
-              <InfoRow label="Creditos" value={`${currentStats.credits}`} />
+              <InfoRow label="Créditos" value={`${currentStats.credits}`} />
             </>
           )}
         </div>
@@ -220,7 +222,7 @@ export default function Sidebar({
           {!collapsedSections.has('tomadas') && (
             <>
               <InfoRow label="Materias" value={`${takenStats.count}`} />
-              <InfoRow label="Creditos" value={`${takenStats.credits}`} />
+              <InfoRow label="Créditos" value={`${takenStats.credits}`} />
               <InfoRow
                 label="Por tomar"
                 value={`${allCourses.length - takenStats.count - currentStats.count} materias`}
@@ -241,7 +243,7 @@ export default function Sidebar({
                   cursor: 'pointer',
                 }}
               >
-                📅 Generar plan optimo
+                <Icon icon={CalendarDays} size={14} style={{ marginRight: 6 }} /> Generar plan óptimo
               </button>
             </>
           )}
@@ -261,7 +263,7 @@ export default function Sidebar({
             {!collapsedSections.has('plan') && (
               <>
                 <InfoRow label="Semestres" value={`${planStats!.semesters}`} />
-                <InfoRow label="Creditos rest." value={`${planStats!.totalCr}`} />
+                <InfoRow label="Créditos rest." value={`${planStats!.totalCr}`} />
                 <InfoRow label="Materias rest." value={`${planStats!.remaining}`} />
                 <InfoRow label="Max/semestre" value={`${maxCredits} cr`} />
                 {dragDropMode && violatingIds.size > 0 && (
@@ -278,7 +280,7 @@ export default function Sidebar({
                       lineHeight: 1.4,
                     }}
                   >
-                    ⚠ {violatingIds.size} materia{violatingIds.size > 1 ? 's' : ''} con prereq invalido
+                    <Icon icon={AlertTriangle} size={13} style={{ marginRight: 4 }} /> {violatingIds.size} materia{violatingIds.size > 1 ? 's' : ''} con prereq inválido
                   </div>
                 )}
                 {scheduleWarning && (
@@ -295,7 +297,7 @@ export default function Sidebar({
                       lineHeight: 1.4,
                     }}
                   >
-                    ⚠ {scheduleWarning}
+                    <Icon icon={AlertTriangle} size={13} style={{ marginRight: 4 }} /> {scheduleWarning}
                   </div>
                 )}
                 <button
@@ -314,7 +316,7 @@ export default function Sidebar({
                     transition: 'all 0.2s',
                   }}
                 >
-                  {copyStatus === 'copied' ? '✓ Copiado' : copyStatus === 'error' ? '✕ Error al copiar' : '⎘ Copiar plan'}
+                  {copyStatus === 'copied' ? <><Icon icon={Check} size={13} style={{ marginRight: 5 }} /> Copiado</> : copyStatus === 'error' ? <><Icon icon={X} size={13} style={{ marginRight: 5 }} /> Error al copiar</> : <><Icon icon={Copy} size={13} style={{ marginRight: 5 }} /> Copiar plan</>}
                 </button>
                 <button
                   onClick={onExportPdf}
@@ -332,7 +334,7 @@ export default function Sidebar({
                     transition: 'all 0.2s',
                   }}
                 >
-                  ⬇ Exportar PDF
+                  <Icon icon={Download} size={13} style={{ marginRight: 5 }} /> Exportar PDF
                 </button>
               </>
             )}
@@ -353,7 +355,7 @@ export default function Sidebar({
             collapsed={collapsedSections.has('stats')}
             onToggle={() => onToggleSection('stats')}
           >
-            Estadisticas
+            Estadísticas
           </SectionTitle>
           {!collapsedSections.has('stats') && (
             <>

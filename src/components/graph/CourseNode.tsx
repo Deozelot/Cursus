@@ -1,4 +1,5 @@
 import { memo, useState } from 'react';
+import { Check, Play } from 'lucide-react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import { AREA_META } from '../../types';
@@ -24,7 +25,8 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
   let bg = meta.bg;
   let borderStyle = `1.5px solid ${meta.border}`;
   let boxShadow = '0 10px 16px rgba(0,0,0,0.28)';
-  let opacity = dimmed ? 0.38 : 1;
+  let opacity = dimmed ? 0.55 : 1;
+  let filterStyle = dimmed ? 'saturate(0.35)' : 'none';
 
   if (taken) {
     bg = '#155236';
@@ -61,10 +63,10 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
   let badgeText: string;
   let badgeBg: string;
   if (taken) {
-    badgeText = '✓';
+    badgeText = '';
     badgeBg = '#16a34a';
   } else if (current) {
-    badgeText = '►';
+    badgeText = '';
     badgeBg = '#2f7ddd';
   } else if (plannedSemester !== null) {
     badgeText = `S${plannedSemester}`;
@@ -95,7 +97,8 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
           cursor,
           boxShadow,
           opacity,
-          transition: 'opacity 0.2s, box-shadow 0.2s, transform 0.2s',
+          filter: filterStyle,
+          transition: 'opacity .18s, filter .18s, box-shadow .2s, transform .2s',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -153,9 +156,12 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
               flexShrink: 0,
               minWidth: 28,
               textAlign: 'center',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            {badgeText}
+            {taken ? <Check size={12} strokeWidth={2.5} /> : current ? <Play size={12} strokeWidth={2.25} /> : badgeText}
           </span>
         </div>
 
@@ -174,12 +180,6 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
             fontFamily: "'Manrope', 'Segoe UI', sans-serif",
           }}
         >
-          {taken && (
-            <span style={{ marginRight: 4, fontSize: 15 }}>✓</span>
-          )}
-          {current && (
-            <span style={{ marginRight: 4, fontSize: 13 }}>►</span>
-          )}
           <span>{course.name}</span>
         </div>
 
@@ -205,7 +205,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
               : current
               ? 'En curso'
               : violation
-              ? '⚠ prereq inválido'
+              ? 'prereq inválido'
               : course.isElective
               ? 'Electiva'
               : `Sem. ${course.semester}`}

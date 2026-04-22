@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 :root {
+  --text-xs: 12px; --text-sm: 13px; --text-md: 15px;
+  --text-lg: 17px; --text-xl: 20px; --text-2xl: 24px; --text-3xl: 34px;
   --bg-root: #050d1d;
   --bg-surface: rgba(9, 23, 46, 0.76);
   --bg-surface-strong: rgba(13, 31, 59, 0.9);

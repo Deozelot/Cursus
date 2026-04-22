@@ -126,13 +126,13 @@ export function buildHeaderNodes(
 
     if (takenCount > 0) {
       headers.push(
-        makeHeaderNode('header-tomadas', -2 * COL_WIDTH, '✓ Tomadas', `${takenCount} materia${takenCount > 1 ? 's' : ''}`),
+        makeHeaderNode('header-tomadas', -2 * COL_WIDTH, 'Tomadas', `${takenCount} materia${takenCount > 1 ? 's' : ''}`),
       );
     }
 
     if (currentCount > 0) {
       headers.push(
-        makeHeaderNode('header-encurso', -COL_WIDTH, '► En curso', `${currentCount} materia${currentCount > 1 ? 's' : ''}`),
+        makeHeaderNode('header-encurso', -COL_WIDTH, 'En curso', `${currentCount} materia${currentCount > 1 ? 's' : ''}`),
       );
     }
 
