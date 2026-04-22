@@ -26,7 +26,7 @@ function computeViolations(
       const s = sem.semester;
       for (const prereqId of course.prerequisites) {
         if (takenIds.has(prereqId) || currentIds.has(prereqId)) continue;
-        const prereqSem = semesterOf.get(prereqId);
+        const prereqSem = terOf.get(prereqId);
         if (prereqSem === undefined || prereqSem >= s) {
           violations.add(course.id);
           break;
@@ -112,7 +112,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
   const [dragDropMode, setDragDropMode] = useState(false);
-  const [customSemesters, setCustomSemesters] = useState<ScheduledSemester[] | null>(null);
+  const [customters, setCustomters] = useState<Scheduledter[] | null>(null);
 
   // ── Responsive breakpoints ─────────────────────────────────────────────────
   const windowWidth = useWindowWidth();
