@@ -1,6 +1,6 @@
-import { courses as allCourses } from '../data/courses';
-import { AREA_META } from '../types';
-import type { Course } from '../types';
+import { courses as allCourses } from '../../data/courses';
+import { AREA_META } from '../../types';
+import type { Course } from '../../types';
 
 interface DetailPanelProps {
   course: Course;

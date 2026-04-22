@@ -1,5 +1,5 @@
-import HeaderBtn from './HeaderBtn';
-import type { PlanResult } from '../utils/scheduler';
+import HeaderBtn from '../ui/HeaderBtn';
+import type { PlanResult } from '../../utils/scheduler';
 
 type MarkModeType = 'none' | 'taken' | 'current';
 

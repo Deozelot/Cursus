@@ -1,6 +1,6 @@
-import { AREA_META } from '../types';
-import type { Course } from '../types';
-import type { ScheduledSemester } from '../utils/scheduler';
+import { AREA_META } from '../../types';
+import type { Course } from '../../types';
+import type { ScheduledSemester } from '../../utils/scheduler';
 
 interface PlanSemesterRowProps {
   sem: ScheduledSemester;

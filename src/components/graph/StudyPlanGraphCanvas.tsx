@@ -1,0 +1,287 @@
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  MiniMap,
+  useNodesState,
+  useEdgesState,
+  useNodesInitialized,
+  BackgroundVariant,
+  useReactFlow,
+} from '@xyflow/react';
+import type { Edge, Node, NodeTypes } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+
+import CourseNode from './CourseNode';
+import { courses as allCourses } from '../../data/courses';
+import { AREA_META } from '../../types';
+import type { AreaType, CourseNodeData } from '../../types';
+import type { PlanResult } from '../../utils/scheduler';
+import { buildPlannedSemesterMap } from '../../utils/scheduler';
+import { buildGraph, COL_WIDTH, HEADER_Y, NODE_HEIGHT, NODE_X_OFFSET, ROW_HEIGHT } from '../../utils/graph';
+import {
+  buildHeaderNodes,
+  buildLaneNodes,
+  buildTranslateExtent,
+  createGraphNodeTypes,
+  makeGhostNode,
+  makePlaceholderNode,
+} from './graphDecorations';
+
+export interface GraphProps {
+  selectedId: string | null;
+  ancestors: Set<string>;
+  descendants: Set<string>;
+  hiddenAreas: Set<AreaType>;
+  takenIds: Set<string>;
+  currentIds: Set<string>;
+  markMode: boolean;
+  hideTaken: boolean;
+  plan: PlanResult | null;
+  searchMatchIds: Set<string> | null;
+  onSelectCourse: (id: string | null) => void;
+  onHeaderSemesterClick: (headerId: string) => void;
+  dragDropMode?: boolean;
+  violatingIds?: Set<string>;
+  onCourseDrop?: (courseId: string, targetSemester: number) => void;
+  showMiniMap?: boolean;
+}
+
+const nodeTypes: NodeTypes = createGraphNodeTypes(CourseNode as NodeTypes[string]);
+
+export default function StudyPlanGraphCanvas({
+  selectedId,
+  ancestors,
+  descendants,
+  hiddenAreas,
+  takenIds,
+  currentIds,
+  markMode,
+  hideTaken,
+  plan,
+  searchMatchIds,
+  onSelectCourse,
+  onHeaderSemesterClick,
+  dragDropMode = false,
+  violatingIds = new Set(),
+  onCourseDrop,
+  showMiniMap = true,
+}: GraphProps) {
+  const { fitView } = useReactFlow();
+  const nodesInitialized = useNodesInitialized();
+  const initialFitDone = useRef(false);
+  const prevShowPlan = useRef(false);
+  const draggingInfo = useRef<{ id: string; originalPos: { x: number; y: number } } | null>(null);
+  const currentHoverSem = useRef<number | null>(null);
+
+  const handleSelect = useCallback(
+    (id: string) => onSelectCourse(selectedId === id ? null : id),
+    [selectedId, onSelectCourse],
+  );
+
+  const plannedSemesterMap = useMemo(
+    () => (plan ? buildPlannedSemesterMap(plan.semesters) : null),
+    [plan],
+  );
+
+  const showPlan = plan !== null;
+
+  const { nodes: courseNodes, edges: courseEdges } = useMemo(
+    () =>
+      buildGraph(
+        allCourses,
+        selectedId,
+        ancestors,
+        descendants,
+        hiddenAreas,
+        takenIds,
+        currentIds,
+        markMode,
+        plannedSemesterMap,
+        showPlan,
+        hideTaken,
+        searchMatchIds,
+        handleSelect,
+        violatingIds,
+        dragDropMode,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedId, ancestors, descendants, hiddenAreas, takenIds, currentIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect, violatingIds, dragDropMode],
+  );
+
+  const headerNodes = useMemo(
+    () => buildHeaderNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, markMode),
+    [plan, takenIds.size, currentIds.size, markMode],
+  );
+
+  const laneNodes = useMemo(
+    () => buildLaneNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken),
+    [plan, takenIds.size, currentIds.size, hideTaken],
+  );
+
+  const allNodes = useMemo(
+    () => [...laneNodes, ...headerNodes, ...(courseNodes as Node[])],
+    [laneNodes, headerNodes, courseNodes],
+  );
+
+  const translateExtent = useMemo(
+    () => buildTranslateExtent(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken),
+    [plan, takenIds.size, currentIds.size, hideTaken],
+  );
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(allNodes);
+  const [edgeState, setEdges, onEdgesChange] = useEdgesState<Edge>(courseEdges);
+
+  const courseCountInSem = useCallback(
+    (semNumber: number, excludeId: string): number => {
+      if (!plan) return 0;
+      const semester = plan.semesters.find((entry) => entry.semester === semNumber);
+      return semester ? semester.courses.filter((course) => course.id !== excludeId).length : 0;
+    },
+    [plan],
+  );
+
+  const handleNodeClick = useCallback(
+    (_: unknown, node: Node) => {
+      if (markMode && node.id.startsWith('header-') && node.id !== 'header-tomadas') {
+        onHeaderSemesterClick(node.id);
+      }
+    },
+    [markMode, onHeaderSemesterClick],
+  );
+
+  const handleNodeDragStart = useCallback(
+    (_: unknown, node: Node) => {
+      if (!dragDropMode || node.type !== 'course') return;
+      draggingInfo.current = { id: node.id, originalPos: { x: node.position.x, y: node.position.y } };
+      currentHoverSem.current = null;
+      setNodes((prev) => [...prev, makeGhostNode(node.position)]);
+    },
+    [dragDropMode, setNodes],
+  );
+
+  const handleNodeDrag = useCallback(
+    (_: unknown, node: Node) => {
+      if (!dragDropMode || !draggingInfo.current || !plan) return;
+      const maxSem = plan.semesters.length;
+      const rawSem = Math.round((node.position.x - NODE_X_OFFSET) / COL_WIDTH) + 1;
+      const hoverSem = rawSem >= 1 && rawSem <= maxSem ? rawSem : null;
+
+      if (hoverSem === currentHoverSem.current) return;
+      currentHoverSem.current = hoverSem;
+
+      setNodes((prev) => {
+        const base = prev.filter((entry) => entry.id !== 'placeholder-preview');
+        if (hoverSem === null) return base;
+
+        const insertIdx = courseCountInSem(hoverSem, draggingInfo.current!.id);
+        const placeholderX = (hoverSem - 1) * COL_WIDTH + NODE_X_OFFSET;
+        const placeholderY = HEADER_Y + insertIdx * ROW_HEIGHT;
+
+        const withLane = base.map((entry) => {
+          if (entry.id !== `lane-plan-${hoverSem}`) return entry;
+          const needed = HEADER_Y + insertIdx * ROW_HEIGHT + NODE_HEIGHT + 40;
+          const current = (entry.style?.height as number) ?? 0;
+          return needed > current ? { ...entry, style: { ...entry.style, height: needed } } : entry;
+        });
+
+        return [...withLane, makePlaceholderNode({ x: placeholderX, y: placeholderY })];
+      });
+    },
+    [dragDropMode, plan, setNodes, courseCountInSem],
+  );
+
+  const handleNodeDragStop = useCallback(
+    (_: unknown, node: Node) => {
+      if (!dragDropMode || node.type !== 'course' || !onCourseDrop || !plan) return;
+      const info = draggingInfo.current;
+      draggingInfo.current = null;
+      currentHoverSem.current = null;
+
+      const maxSem = plan.semesters.length;
+      const rawSem = Math.round((node.position.x - NODE_X_OFFSET) / COL_WIDTH) + 1;
+      const isValid = rawSem >= 1 && rawSem <= maxSem;
+
+      setNodes((prev) => {
+        const cleaned = prev.filter((entry) => entry.id !== 'ghost-origin' && entry.id !== 'placeholder-preview');
+        if (!isValid && info) {
+          return cleaned.map((entry) => (entry.id === node.id ? { ...entry, position: info.originalPos } : entry));
+        }
+        return cleaned;
+      });
+
+      if (isValid) onCourseDrop(node.id, rawSem);
+    },
+    [dragDropMode, onCourseDrop, plan, setNodes],
+  );
+
+  useEffect(() => {
+    setNodes(allNodes);
+  }, [allNodes, setNodes]);
+
+  useEffect(() => {
+    setEdges(courseEdges);
+  }, [courseEdges, setEdges]);
+
+  useEffect(() => {
+    if (nodesInitialized && !initialFitDone.current) {
+      initialFitDone.current = true;
+      fitView({ padding: 0.06, duration: 400 });
+    }
+  }, [nodesInitialized, fitView]);
+
+  useEffect(() => {
+    if (showPlan !== prevShowPlan.current) {
+      prevShowPlan.current = showPlan;
+      setTimeout(() => fitView({ padding: 0.06, duration: 400 }), 80);
+    }
+  }, [showPlan, fitView]);
+
+  return (
+    <div className={markMode ? 'graph-container graph-container--mark-mode' : 'graph-container'} style={{ width: '100%', height: '100%' }}>
+      <ReactFlow
+        nodes={nodes}
+        edges={edgeState}
+        nodeTypes={nodeTypes}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onPaneClick={() => onSelectCourse(null)}
+        onNodeClick={handleNodeClick}
+        onNodeDragStart={handleNodeDragStart}
+        onNodeDrag={handleNodeDrag}
+        onNodeDragStop={handleNodeDragStop}
+        nodesConnectable={false}
+        translateExtent={translateExtent}
+        minZoom={0.1}
+        maxZoom={2}
+        defaultEdgeOptions={{ type: 'smoothstep' }}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#334155" />
+        <Controls style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8 }} />
+        {showMiniMap && (
+          <MiniMap
+            nodeColor={(node) => {
+              if (node.id.startsWith('lane-')) return 'transparent';
+              if (node.id.startsWith('header-')) return '#1e293b';
+              const d = node.data as Partial<CourseNodeData>;
+              if (d.course) {
+                if (d.taken) return '#14532d';
+                if (d.current) return '#1c3a6e';
+                return AREA_META[d.course.area].bg;
+              }
+              return '#475569';
+            }}
+            style={{
+              background: '#0f172a',
+              border: '1px solid #334155',
+              borderRadius: 8,
+            }}
+            maskColor="rgba(0,0,0,0.5)"
+          />
+        )}
+      </ReactFlow>
+    </div>
+  );
+}

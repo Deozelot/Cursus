@@ -1,8 +1,8 @@
 import { memo, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
-import { AREA_META } from '../types';
-import type { CourseFlowNode } from '../types';
+import { AREA_META } from '../../types';
+import type { CourseFlowNode } from '../../types';
 
 // Palette of 12 distinct colours for planned-semester badges (cycles if > 12 semesters)
 const PLAN_SEM_COLORS = [
