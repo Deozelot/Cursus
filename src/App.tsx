@@ -581,12 +581,12 @@ export default function App() {
                 const parsed = Number(value);
             
                 if (!isNaN(parsed)) {
-                  setMaxCredits(Math.min(99, Math.max(1, parsed)));
+                  setMaxCredits(Math.min(4, Math.max(24, parsed)));
                 }
               }}
               onBlur={() => {
                 // Normalize on blur
-                if (!maxCredits || isNaN(maxCredits)) {
+                if (maxCredits === '') {
                   setMaxCredits(18);
                 }
               }}
