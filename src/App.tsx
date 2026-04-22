@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import StudyPlanGraph from './components/graph/StudyPlanGraph';
 import { useWindowWidth } from './hooks/useWindowWidth';
+import { usePersistedState } from './hooks/usePersistedState';
 import { courses as allCourses } from './data/courses';
 import { getAncestors, getDescendants } from './utils/graph';
 import { generatePlan } from './utils/scheduler';
@@ -43,55 +44,45 @@ function computeViolations(
 export default function App() {
   // ── Core UI state ──────────────────────────────────────────────────────────
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [hiddenAreas, setHiddenAreas] = useState<Set<AreaType>>(() => {
-    try {
-      const raw = localStorage.getItem('cursus:hiddenAreas');
-      if (raw) return new Set((JSON.parse(raw) as string[]).filter((a): a is AreaType => a in AREA_META));
-    } catch { /* ignore corrupt data */ }
-    return new Set<AreaType>();
-  });
+  const [hiddenAreas, setHiddenAreas] = usePersistedState<Set<AreaType>>(
+    'cursus:hiddenAreas',
+    new Set<AreaType>(),
+    (v) => JSON.stringify([...v]),
+    (raw) => new Set((JSON.parse(raw) as string[]).filter((a): a is AreaType => a in AREA_META)),
+  );
 
   // ── Taken-courses + plan state ─────────────────────────────────────────────
   type MarkModeType = 'none' | 'taken' | 'current';
   const [markMode, setMarkMode] = useState<MarkModeType>('none');
-  const [takenIds, setTakenIds] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem('cursus:takenIds');
-      if (raw) {
-        const courseIds = new Set(allCourses.map((c) => c.id));
-        return new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id)));
-      }
-    } catch { /* ignore corrupt data */ }
-    return new Set<string>();
-  });
-  const [currentIds, setCurrentIds] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem('cursus:currentIds');
-      if (raw) {
-        const courseIds = new Set(allCourses.map((c) => c.id));
-        return new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id)));
-      }
-    } catch { /* ignore corrupt data */ }
-    return new Set<string>();
-  });
+  const courseIds = useMemo(() => new Set(allCourses.map((c) => c.id)), []);
+  const [takenIds, setTakenIds] = usePersistedState<Set<string>>(
+    'cursus:takenIds',
+    new Set<string>(),
+    (v) => JSON.stringify([...v]),
+    (raw) => new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id))),
+  );
+  const [currentIds, setCurrentIds] = usePersistedState<Set<string>>(
+    'cursus:currentIds',
+    new Set<string>(),
+    (v) => JSON.stringify([...v]),
+    (raw) => new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id))),
+  );
   const [plan, setPlan] = useState<PlanResult | null>(null);
   const [hideTaken, setHideTaken] = useState(false);
-  const [maxCredits, setMaxCredits] = useState<number>(() => {
-    try {
-      const n = parseInt(localStorage.getItem('cursus:maxCredits') ?? '', 10);
-      if (!isNaN(n) && n >= 1 && n <= 99) return n;
-    } catch { /* ignore corrupt data */ }
-    return 20;
-  });
+  const [maxCredits, setMaxCredits] = usePersistedState<number>(
+    'cursus:maxCredits',
+    20,
+    String,
+    (raw) => { const n = parseInt(raw, 10); return !isNaN(n) && n >= 1 && n <= 99 ? n : 20; },
+  );
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const [searchQuery, setSearchQuery] = useState('');
-  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem('cursus:collapsedSections');
-      if (raw) return new Set(JSON.parse(raw) as string[]);
-    } catch { /* ignore corrupt data */ }
-    return new Set(['leyenda', 'stats']);
-  });
+  const [collapsedSections, setCollapsedSections] = usePersistedState<Set<string>>(
+    'cursus:collapsedSections',
+    new Set(['leyenda', 'stats']),
+    (v) => JSON.stringify([...v]),
+    (raw) => new Set(JSON.parse(raw) as string[]),
+  );
   const [dragDropMode, setDragDropMode] = useState(false);
   const [customSemesters, setCustomSemesters] = useState<ScheduledSemester[] | null>(null);
 
@@ -184,6 +175,10 @@ export default function App() {
     });
   }, []);
 
+  const clearHiddenAreas = useCallback(() => {
+    setHiddenAreas(new Set<AreaType>());
+  }, []);
+
   const toggleMarkTaken = useCallback(() => {
     setMarkMode((v) => (v === 'taken' ? 'none' : 'taken'));
     setSelectedId(null);
@@ -254,11 +249,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [markMode, selectedId, searchQuery]);
 
-  useEffect(() => { localStorage.setItem('cursus:takenIds', JSON.stringify([...takenIds])); }, [takenIds]);
-  useEffect(() => { localStorage.setItem('cursus:currentIds', JSON.stringify([...currentIds])); }, [currentIds]);
-  useEffect(() => { localStorage.setItem('cursus:hiddenAreas', JSON.stringify([...hiddenAreas])); }, [hiddenAreas]);
-  useEffect(() => { localStorage.setItem('cursus:maxCredits', String(maxCredits)); }, [maxCredits]);
-  useEffect(() => { localStorage.setItem('cursus:collapsedSections', JSON.stringify([...collapsedSections])); }, [collapsedSections]);
 
   const handleCourseDrop = useCallback((courseId: string, targetSem: number) => {
     const course = allCourses.find((c) => c.id === courseId);
@@ -440,6 +430,7 @@ export default function App() {
           onToggleSection={toggleSection}
           hiddenAreas={hiddenAreas}
           onToggleArea={toggleArea}
+          onClearHiddenAreas={clearHiddenAreas}
           dragDropMode={dragDropMode}
           currentCount={currentIds.size}
           currentStats={currentStats}

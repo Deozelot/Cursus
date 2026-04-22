@@ -187,8 +187,7 @@ export default function Header({
 
         <HeaderBtn
           onClick={onGeneratePlan}
-          active={false}
-          color="#34d399"
+          variant="primary"
           disabled={dragDropMode}
           title={`Genera el horario óptimo (máx ${maxCredits} cr/semestre)`}
         >
@@ -198,9 +197,7 @@ export default function Header({
         {hasPlan && !dragDropMode && (
           <HeaderBtn
             onClick={onEnterDragDrop}
-            active={false}
-            color="#a78bfa"
-            ghost
+            variant="ghost"
             title="Reorganiza el plan arrastrando materias entre semestres"
           >
             <Icon icon={Pencil} size={13} /> Editar plan
@@ -210,8 +207,7 @@ export default function Header({
         {dragDropMode && (
           <HeaderBtn
             onClick={onExitDragDrop}
-            active={true}
-            color="#a78bfa"
+            variant="secondary"
             title="Salir del modo de edición"
           >
             <Icon icon={Check} size={13} /> Listo
@@ -221,9 +217,7 @@ export default function Header({
         {(takenCount > 0 || currentCount > 0 || hasPlan) && (
           <HeaderBtn
             onClick={onReset}
-            active={false}
-            color="#f87171"
-            ghost
+            variant="danger"
             title="Limpiar todas las selecciones y el plan"
           >
             <Icon icon={X} size={13} /> Reiniciar
