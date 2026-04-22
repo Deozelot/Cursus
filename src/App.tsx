@@ -40,34 +40,6 @@ function computeViolations(
   return violations;
 }
 
-function computeViolations(
-  semesters: ScheduledSemester[],
-  takenIds: Set<string>,
-  currentIds: Set<string>,
-): Set<string> {
-  const semesterOf = new Map<string, number>();
-  for (const sem of semesters) {
-    for (const course of sem.courses) {
-      semesterOf.set(course.id, sem.semester);
-    }
-  }
-  const violations = new Set<string>();
-  for (const sem of semesters) {
-    for (const course of sem.courses) {
-      const s = sem.semester;
-      for (const prereqId of course.prerequisites) {
-        if (takenIds.has(prereqId) || currentIds.has(prereqId)) continue;
-        const prereqSem = semesterOf.get(prereqId);
-        if (prereqSem === undefined || prereqSem >= s) {
-          violations.add(course.id);
-          break;
-        }
-      }
-    }
-  }
-  return violations;
-}
-
 export default function App() {
   // ── Core UI state ──────────────────────────────────────────────────────────
   const [selectedId, setSelectedId] = useState<string | null>(null);
