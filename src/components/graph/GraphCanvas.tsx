@@ -18,7 +18,7 @@ import { courses as allCourses } from '../../data/courses';
 import type { AreaType, CourseNodeData } from '../../types';
 import type { PlanResult } from '../../utils/scheduler';
 import { buildPlannedSemesterMap } from '../../utils/scheduler';
-import { buildGraph, COL_WIDTH, HEADER_Y, NODE_HEIGHT, NODE_X_OFFSET, ROW_HEIGHT } from '../../utils/graph';
+import { buildGraph, COL_WIDTH, HEADER_Y, NODE_HEIGHT, NODE_X_OFFSET, ROW_HEIGHT } from '../../utils/graphLayout';
 import {
   buildHeaderNodes,
   buildLaneNodes,
@@ -26,7 +26,7 @@ import {
   createGraphNodeTypes,
   makeGhostNode,
   makePlaceholderNode,
-} from './graphDecorations';
+} from './GraphDecorations';
 
 export interface GraphProps {
   selectedId: string | null;

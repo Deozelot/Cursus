@@ -1,5 +1,5 @@
 import type { Course } from '../types';
-import { getDescendants } from './graph';
+import { getDescendants } from './graphTraversal';
 
 export interface ScheduledSemester {
   semester: number;   // 1-indexed within the generated plan

@@ -1,9 +1,9 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
-import StudyPlanGraph from './components/graph/StudyPlanGraph';
+import Graph from './components/graph/Graph';
 import { useWindowWidth } from './hooks/useWindowWidth';
 import { usePersistedState } from './hooks/usePersistedState';
 import { courses as allCourses } from './data/courses';
-import { getAncestors, getDescendants } from './utils/graph';
+import { getAncestors, getDescendants } from './utils/graphTraversal';
 import { generatePlan } from './utils/scheduler';
 import type { PlanResult, ScheduledSemester } from './utils/scheduler';
 import { AREA_META } from './types';
@@ -462,7 +462,7 @@ export default function App() {
 
         {/* ── Main graph ─────────────────────────────────────────────────────── */}
         <main id="graph" className="app-graph-main">
-          <StudyPlanGraph
+          <Graph
             selectedId={selectedId}
             ancestors={ancestors}
             descendants={descendants}
@@ -480,6 +480,7 @@ export default function App() {
             onCourseDrop={handleCourseDrop}
             showMiniMap={!isMobile}
           />
+
         </main>
 
         {/* ── Course detail panel (only in view mode) ─────────────────────── */}

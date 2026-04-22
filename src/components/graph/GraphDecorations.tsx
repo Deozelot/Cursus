@@ -2,7 +2,7 @@ import { memo } from 'react';
 import type { Node, NodeTypes } from '@xyflow/react';
 
 import { courses as allCourses } from '../../data/courses';
-import { COL_WIDTH, HEADER_Y, NODE_HEIGHT, NODE_WIDTH, ROW_HEIGHT } from '../../utils/graph';
+import { COL_WIDTH, HEADER_Y, NODE_HEIGHT, NODE_WIDTH, ROW_HEIGHT } from '../../utils/graphLayout';
 import type { ScheduledSemester } from '../../utils/scheduler';
 
 const ORIG_SEMESTER_CREDITS = [15, 18, 18, 18, 17, 18, 16, 14];
