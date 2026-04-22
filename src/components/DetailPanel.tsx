@@ -1,0 +1,197 @@
+import { courses as allCourses } from '../data/courses';
+import { AREA_META } from '../types';
+import type { Course } from '../types';
+
+interface DetailPanelProps {
+  course: Course;
+  ancestors: Set<string>;
+  descendants: Set<string>;
+  takenIds: Set<string>;
+  courseMap: Map<string, Course>;
+  onClose: () => void;
+  onNavigate: (id: string) => void;
+  isMobile?: boolean;
+}
+
+export default function DetailPanel({
+  course,
+  ancestors,
+  descendants,
+  takenIds,
+  courseMap,
+  onClose,
+  onNavigate,
+  isMobile = false,
+}: DetailPanelProps) {
+  const meta = AREA_META[course.area];
+  const taken = takenIds.has(course.id);
+
+  const directPrereqs = course.prerequisites
+    .map((id) => courseMap.get(id))
+    .filter(Boolean) as Course[];
+
+  const directDependents = allCourses.filter((c) => c.prerequisites.includes(course.id));
+
+  return (
+    <aside
+      className="detail-panel"
+      style={
+        isMobile
+          ? {
+              position: 'fixed',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: '55vh',
+              maxHeight: '55vh',
+              background: '#1e293b',
+              borderTop: '1px solid #334155',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              zIndex: 51,
+            }
+          : {
+              width: 270,
+              background: '#1e293b',
+              borderLeft: '1px solid #334155',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              flexShrink: 0,
+            }
+      }
+    >
+      <div
+        style={{
+          background: taken ? '#14532d' : meta.bg,
+          padding: '10px 14px',
+          borderBottom: `3px solid ${taken ? '#16a34a' : meta.border}`,
+          position: 'relative',
+        }}
+      >
+        <button
+          onClick={onClose}
+          aria-label="Cerrar panel"
+          className="close-btn"
+          style={{
+            position: 'absolute', top: 8, right: 10,
+            background: 'rgba(0,0,0,0.3)', border: 'none', borderRadius: '50%',
+            color: '#fff', cursor: 'pointer', width: 22, height: 22,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 16, lineHeight: 1,
+          }}
+        >
+          ×
+        </button>
+        {taken && (
+          <span style={{ fontSize: 14, color: '#86efac', fontWeight: 700, marginBottom: 2, display: 'block' }}>
+            ✓ TOMADA
+          </span>
+        )}
+        <p style={{ margin: '0 0 2px', fontSize: 14, fontFamily: 'monospace', color: 'rgba(255,255,255,0.7)', fontWeight: 700 }}>
+          {course.code}
+        </p>
+        <h2 style={{ margin: '0 24px 6px 0', fontSize: 16, fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>
+          {course.name}
+        </h2>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <Badge>{course.credits} créditos</Badge>
+          <Badge>Semestre {course.semester}</Badge>
+          {course.isElective && <Badge>Electiva</Badge>}
+        </div>
+        <p style={{ margin: '5px 0 0', fontSize: 14, color: 'rgba(255,255,255,0.6)' }}>{meta.label}</p>
+      </div>
+
+      <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px' }}>
+        <DetailSection title="Prerrequisitos directos" count={directPrereqs.length}>
+          {directPrereqs.length === 0
+            ? <Muted>Ninguno</Muted>
+            : directPrereqs.map((c) => (
+                <CourseChip key={c.id} course={c} color="#60a5fa" taken={takenIds.has(c.id)} onClick={onNavigate} />
+              ))}
+        </DetailSection>
+
+        {ancestors.size > directPrereqs.length && (
+          <DetailSection title="Todos los prerrequisitos" count={ancestors.size}>
+            {[...ancestors]
+              .map((id) => courseMap.get(id))
+              .filter((c): c is Course => !!c && !directPrereqs.find((d) => d.id === c.id))
+              .map((c) => (
+                <CourseChip key={c.id} course={c} color="#3b82f6" taken={takenIds.has(c.id)} onClick={onNavigate} />
+              ))}
+          </DetailSection>
+        )}
+
+        <DetailSection title="Materias que la requieren" count={directDependents.length}>
+          {directDependents.length === 0
+            ? <Muted>Ninguna</Muted>
+            : directDependents.map((c) => (
+                <CourseChip key={c.id} course={c} color="#f87171" taken={takenIds.has(c.id)} onClick={onNavigate} />
+              ))}
+        </DetailSection>
+
+        {descendants.size > directDependents.length && (
+          <DetailSection title="Todos los dependientes" count={descendants.size}>
+            {[...descendants]
+              .map((id) => courseMap.get(id))
+              .filter((c): c is Course => !!c && !directDependents.find((d) => d.id === c.id))
+              .map((c) => (
+                <CourseChip key={c.id} course={c} color="#ef4444" taken={takenIds.has(c.id)} onClick={onNavigate} />
+              ))}
+          </DetailSection>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function Badge({ children }: { children: React.ReactNode }) {
+  return (
+    <span style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', fontSize: 14, fontWeight: 600, borderRadius: 4, padding: '2px 7px' }}>
+      {children}
+    </span>
+  );
+}
+
+function DetailSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <p style={{ margin: '0 0 5px', fontSize: 14, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
+        {title}
+        <span style={{ background: '#334155', borderRadius: 8, padding: '0 5px', color: '#94a3b8' }}>{count}</span>
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function CourseChip({ course, color, taken, onClick }: { course: Course; color: string; taken: boolean; onClick: (id: string) => void }) {
+  const meta = AREA_META[course.area];
+  return (
+    <button
+      onClick={() => onClick(course.id)}
+      className="course-chip-btn"
+      style={{
+        display: 'flex', alignItems: 'center', gap: 6, width: '100%',
+        background: taken ? '#0f2b1a' : '#0f172a',
+        border: `1px solid ${taken ? '#16a34a44' : `${color}44`}`,
+        borderLeft: `3px solid ${taken ? '#16a34a' : color}`,
+        borderRadius: 5, cursor: 'pointer', padding: '4px 7px', marginBottom: 3, textAlign: 'left',
+      }}
+    >
+      <span style={{ width: 8, height: 8, borderRadius: 2, background: taken ? '#16a34a' : meta.bg, flexShrink: 0 }} />
+      <span style={{ fontSize: 14, color: '#94a3b8', lineHeight: 1.3 }}>
+        <span style={{ color: taken ? '#86efac' : '#cbd5e1', fontWeight: 600, fontFamily: 'monospace' }}>
+          {course.code}
+        </span>{' '}
+        - {course.name}
+        {taken && <span style={{ marginLeft: 4, color: '#86efac' }}>✓</span>}
+      </span>
+    </button>
+  );
+}
+
+function Muted({ children }: { children: React.ReactNode }) {
+  return <p style={{ margin: 0, fontSize: 14, color: '#475569', fontStyle: 'italic' }}>{children}</p>;
+}
