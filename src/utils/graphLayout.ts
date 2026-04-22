@@ -13,58 +13,6 @@ export const HEADER_Y = 70;     // top margin reserved for semester header label
 // Horizontal offset to center a node inside its lane (lane width = COL_WIDTH - 4)
 export const NODE_X_OFFSET = Math.floor((COL_WIDTH - 4 - NODE_WIDTH) / 2) + 2; // = 25
 
-// ── Graph traversal helpers ───────────────────────────────────────────────────
-
-/**
- * Returns all transitive prerequisite IDs (ancestors) for a given course.
- */
-export function getAncestors(courseId: string, allCourses: Course[]): Set<string> {
-  const courseMap = new Map(allCourses.map((c) => [c.id, c]));
-  const visited = new Set<string>();
-
-  function dfs(id: string) {
-    const course = courseMap.get(id);
-    if (!course) return;
-    for (const prereq of course.prerequisites) {
-      if (!visited.has(prereq)) {
-        visited.add(prereq);
-        dfs(prereq);
-      }
-    }
-  }
-
-  dfs(courseId);
-  return visited;
-}
-
-/**
- * Returns all transitive dependent IDs (descendants) for a given course.
- */
-export function getDescendants(courseId: string, allCourses: Course[]): Set<string> {
-  // Build reverse adjacency: prereq → courses that require it
-  const dependents = new Map<string, string[]>();
-  for (const course of allCourses) {
-    for (const prereq of course.prerequisites) {
-      if (!dependents.has(prereq)) dependents.set(prereq, []);
-      dependents.get(prereq)!.push(course.id);
-    }
-  }
-
-  const visited = new Set<string>();
-
-  function dfs(id: string) {
-    for (const dep of dependents.get(id) ?? []) {
-      if (!visited.has(dep)) {
-        visited.add(dep);
-        dfs(dep);
-      }
-    }
-  }
-
-  dfs(courseId);
-  return visited;
-}
-
 // ── Position calculation ──────────────────────────────────────────────────────
 
 interface PositionOptions {
@@ -138,6 +86,22 @@ export function computePositions(
 
 /**
  * Builds the complete set of React Flow nodes and edges from course data.
+ *
+ * @param courses           Full course catalogue
+ * @param selectedId        Currently focused course; drives ancestor/descendant highlighting
+ * @param ancestors         Transitive prerequisites of selectedId (shown in blue)
+ * @param descendants       Transitive dependents of selectedId (shown in red)
+ * @param hiddenAreas       Areas whose nodes are filtered out entirely
+ * @param takenIds          Completed courses — green badge, muted edges
+ * @param currentIds        In-progress courses — blue badge
+ * @param markMode          When true, node clicks toggle taken/current instead of selecting
+ * @param plannedSemesterMap courseId → planned semester (null when no plan is active)
+ * @param showPlan          If true, position nodes by plan semester rather than catalogue semester
+ * @param hideTaken         When true, taken courses are excluded from the node list
+ * @param searchMatchIds    When non-null, non-matching nodes are dimmed; null means no filter
+ * @param onSelect          Callback fired when the user clicks a node (receives course id)
+ * @param violatingIds      Courses whose prerequisites appear in the same or a later semester
+ * @param dragDropMode      Enables draggable nodes and the ghost/placeholder drag UX
  */
 export function buildGraph(
   courses: Course[],
