@@ -60,6 +60,17 @@
   color: var(--text-main) !important;
 }
 
+/* Detail-panel chips use dark inline backgrounds; lighten them so the
+   theme's dark text stays readable. */
+[data-theme="light"] .course-chip-btn:not(.course-chip-btn--taken),
+[data-theme="light"] .transition-box {
+  background: rgba(255, 255, 255, 0.78) !important;
+}
+
+[data-theme="light"] .course-chip-btn:not(.course-chip-btn--taken):hover {
+  background: rgba(210, 226, 255, 0.9) !important;
+}
+
 [data-theme="light"] .curriculum-select {
   background: rgba(210, 226, 255, 0.8);
 }

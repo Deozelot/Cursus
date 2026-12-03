@@ -1,6 +1,7 @@
 import { X, Check } from 'lucide-react';
 import Icon from '../ui/Icon';
 import { useCurriculum } from '../../context/CurriculumContext';
+import TransitionSection from './TransitionSection';
 import { AREA_META } from '../../types';
 import type { Course } from '../../types';
 
@@ -9,6 +10,10 @@ interface DetailPanelProps {
   ancestors: Set<string>;
   descendants: Set<string>;
   takenIds: Set<string>;
+  currentIds: Set<string>;
+  /** Old-plan course id → new-plan course id it was completed with (transition rules). */
+  satisfiedVia: Map<string, string>;
+  onSatisfyVia: (oldId: string, newId: string | null) => void;
   courseMap: Map<string, Course>;
   onClose: () => void;
   onNavigate: (id: string) => void;
@@ -20,12 +25,15 @@ export default function DetailPanel({
   ancestors,
   descendants,
   takenIds,
+  currentIds,
+  satisfiedVia,
+  onSatisfyVia,
   courseMap,
   onClose,
   onNavigate,
   isMobile = false,
 }: DetailPanelProps) {
-  const { courses: allCourses } = useCurriculum();
+  const { id: curriculumId, courses: allCourses } = useCurriculum();
   const meta = AREA_META[course.area];
   const taken = takenIds.has(course.id);
 
@@ -146,6 +154,15 @@ export default function DetailPanel({
           </DetailSection>
         )}
 
+        <TransitionSection
+          course={course}
+          curriculumId={curriculumId}
+          takenIds={takenIds}
+          currentIds={currentIds}
+          satisfiedVia={satisfiedVia}
+          onSatisfyVia={onSatisfyVia}
+        />
+
         {/* ── Prerrequisitos (all ancestors, direct ones flagged) ── */}
         <DetailSection title="Prerrequisitos" count={prereqCourses.length} accentColor="#60a5fa">
           {prereqCourses.length === 0
@@ -207,7 +224,7 @@ function CourseChip({ course, accentColor, taken, tag, onClick }: { course: Cour
   return (
     <button
       onClick={() => onClick(course.id)}
-      className="course-chip-btn"
+      className={taken ? 'course-chip-btn course-chip-btn--taken' : 'course-chip-btn'}
       style={{
         display: 'flex', alignItems: 'flex-start', gap: 8, width: '100%',
         background: taken ? 'rgba(15, 68, 45, 0.52)' : 'rgba(7, 22, 42, 0.72)',
@@ -218,7 +235,7 @@ function CourseChip({ course, accentColor, taken, tag, onClick }: { course: Cour
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 1 }}>
-          <span style={{ fontSize: 12, fontFamily: 'monospace', fontWeight: 700, color: taken ? '#86efac' : '#cbd5e1' }}>
+          <span style={{ fontSize: 12, fontFamily: 'monospace', fontWeight: 700, color: taken ? '#86efac' : 'var(--text-main)' }}>
             {course.code}
           </span>
           {tag && (

@@ -12,6 +12,7 @@ Interactive prerequisite graph and schedule planner for the Ingeniería de Siste
 - **Prerequisite graph** — courses rendered as nodes; solid arrows show prerequisites, dashed arrows show corequisites.
 - **Ancestor / descendant highlighting** — click any course to highlight all of its prerequisites (blue) and all courses that require it (red), dimming everything else.
 - **Area filtering** — toggle visibility per academic area (only the areas used by the selected plan are listed).
+- **Transition rules (plan 2024 ↔ 2026-20)** — the detail panel shows each course's equivalent in the other plan, per the department's rules for students who entered before 2025-20. In plan 2024 a course can be marked as completed *with* a new-plan course ("La cumplí"); the node then reads "Vía ISIS-xxxx". Each new course can be used only once.
 - **Choice groups** — mutually exclusive alternatives (e.g. ISIS-3425 / ISIS-3710 in plan 2024) count once in credits and only one is scheduled.
 - **Search** — filter courses by name or code; unmatched nodes dim instantly.
 - **Taken / in-progress tracking** — mark completed or currently enrolled courses; the graph updates available paths and shows state in every node badge.
@@ -75,7 +76,8 @@ cursus/
     ├── data/
     │   ├── curricula.ts            # CURRICULA registry, DEFAULT_CURRICULUM_ID, getCurriculum
     │   ├── courses2026.ts          # 53-course catalogue (Uniandes ISIS 2026-20)
-    │   └── courses2024.ts          # 59-node catalogue (Uniandes ISIS currículo 2024)
+    │   ├── courses2024.ts          # 59-node catalogue (Uniandes ISIS currículo 2024)
+    │   └── transition.ts           # Transition rules 2024 ↔ 2026-20 (equivalences, infra scenarios)
     │
     ├── hooks/
     │   ├── usePersistedState.ts    # Generic useState + localStorage sync
@@ -84,6 +86,7 @@ cursus/
     ├── utils/
     │   ├── curriculumUtils.ts      # Credit/course counting (choice groups once), areasInUse, skippedAlternatives
     │   ├── storageMigration.ts     # Moves pre-multi-plan localStorage keys to the 2026-20 namespace
+    │   ├── transition.ts           # activeInfraScenario, newOptionsForOld, oldTargetsForNew
     │   ├── graphTraversal.ts       # getAncestors / getDescendants (DFS on prereq DAG)
     │   ├── graphLayout.ts          # Layout constants, computePositions, buildGraph
     │   ├── courseNodeStyle.ts      # resolveNodeStyle — pure visual-state resolver
@@ -282,6 +285,7 @@ Derived values (`ancestors`, `descendants`, `violatingIds`, `searchMatchIds`, `p
 | `cursus:curriculum` | `string` | `'2026-20'` | Selected study plan |
 | `cursus:<planId>:takenIds` | `string[]` | `[]` | IDs of completed courses, per plan |
 | `cursus:<planId>:currentIds` | `string[]` | `[]` | IDs of in-progress courses, per plan |
+| `cursus:<planId>:satisfiedVia` | `Record<string, string>` | `{}` | Old-plan course → new-plan course it was completed with (only plan 2024 uses it) |
 | `cursus:hiddenAreas` | `AreaType[]` | `[]` | Hidden academic areas |
 | `cursus:maxCredits` | `number` | `20` | Credit cap for schedule generation |
 | `cursus:collapsedSections` | `string[]` | `['leyenda','stats']` | Collapsed sidebar section IDs |
@@ -329,6 +333,17 @@ Source: *Currículo 2024 – Ingeniería de Sistemas y Computación* (versión c
 - **ESCR-1101 → ESCR-1102** — both are 8-week courses in semester 1; since 1101 is a prerequisite, the scheduler places them in consecutive semesters.
 - **Footnotes encoded as prerequisites** — ISIS courses of semesters 6–8 (incl. electivas profesionales) require LENG-2999 + ESCR-1102; ISIS-3007 requires every obligatory level 1–2 course; electivas profesionales require ISIS-2007 (level-4 rule).
 - **ISIS-3425 / ISIS-3710** — choice group `C7`.
+
+### Transition rules (plan 2024 ↔ 2026-20)
+
+Source: *Tenemos nuevo plan de estudios en el DISC* — reglas de transición for students who entered before 2025-20. They let students **stay on plan 2024** and take new courses that count as their old equivalent; they are not a conversion table for switching plans (the document says old students should, in most cases, not switch). Data in [`src/data/transition.ts`](src/data/transition.ts):
+
+- `TABLE_EQUIVALENCES` — the table "curso nuevo → curso equivalente en el pénsum viejo". Some new courses have several possible targets (ISIS-1611, ISIS-2611, ISIS-3311); `OLD_EP` means any Electiva Profesional slot.
+- `INFRA_SCENARIOS` / `INFRA_EQUIVALENCES` — infrastructure depends on what the student already took (none / ISIS-1304 / ISIS-1304 + ISIS-2203). **Interpretation:** the document lists the courses of each scenario but not which old course each replaces; the pairing follows row order (Esc. 1: 1311→1304, 2311→2203, 3311→3204; Esc. 2: 1311→2203, 2311→3204; Esc. 3: 2311→3204). The app says so and suggests confirming with the Coordinación Académica.
+- The scenario is computed from old infrastructure courses actually taken or in progress — courses completed through a new course are excluded, so marking one doesn't shift the scenario.
+- "Un curso sólo se puede homologar por otro curso": a new course can be used for one old course only. All paired courses have equal credits (3 ↔ 3); Electivas Profesionales are 2-credit slots in the 2024 chart, so a 3-credit course counts for its 3 credits.
+- `UNCHANGED_COURSES` — ISIS-1001, 1221, 1225, 1226, 1107 and 3007 are the same in both plans.
+- Física A's code `FISI-1418` (plan 2026-20) comes from this document; its id stays `FISI-A` so stored progress keeps working.
 
 ### Adding a new area
 
