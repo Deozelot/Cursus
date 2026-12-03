@@ -8,7 +8,7 @@ import { resolveNodeStyle } from '../../utils/courseNodeStyle';
 import { planSemColor } from '../../utils/planColors';
 
 function CourseNode({ data }: NodeProps<CourseFlowNode>) {
-  const { course, highlight, dimmed, taken, current, markMode, plannedSemester, violation, dragDropMode, onSelect } = data;
+  const { course, highlight, dimmed, taken, satisfiedVia, current, markMode, plannedSemester, violation, dragDropMode, onSelect } = data;
   const meta = AREA_META[course.area];
   const [hovered, setHovered] = useState(false);
 
@@ -191,7 +191,7 @@ function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         >
           <span style={{ color: violation ? '#fca5a5' : taken ? '#86efac' : current ? '#93c5fd' : '#ffffffcc', fontSize: 12, lineHeight: 1 }}>
             {taken
-              ? 'Tomada'
+              ? (satisfiedVia ? `Vía ${satisfiedVia}` : 'Tomada')
               : current
               ? 'En curso'
               : violation

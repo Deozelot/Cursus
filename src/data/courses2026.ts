@@ -149,13 +149,14 @@ export const courses2026: Course[] = [
     prerequisites: ['MATE-1203'],
   },
   {
-    id: 'FISI-A',
-    code: 'FISI-A',
+    id: 'FISI-A', // id kept stable: it keys stored progress
+    code: 'FISI-1418',
     name: 'Física A (Electromagnetismo)',
     credits: 3,
     area: 'fundamentos',
     semester: 3,
     prerequisites: ['MATE-1203'],
+    notes: 'Código FISI-1418 tomado de las reglas de transición del DISC.',
   },
   {
     id: 'ECIENCIAS-3',

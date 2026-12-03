@@ -10,6 +10,7 @@ import type { PlanResult, ScheduledSemester } from './utils/scheduler';
 import { AREA_META } from './types';
 import type { AreaType, Course, Curriculum } from './types';
 import { pendingCount } from './utils/curriculumUtils';
+import { NEW_PLAN_ID } from './data/transition';
 import { exportPlanToPdf } from './utils/pdfExport';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
@@ -119,6 +120,36 @@ function Planner({ curriculum, onCurriculumChange }: PlannerProps) {
     (v) => JSON.stringify([...v]),
     (raw) => new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id))),
   );
+  // Transition rules: old-plan course id → new-plan course id it was completed with
+  const [satisfiedViaRaw, setSatisfiedViaRaw] = usePersistedState<Record<string, string>>(
+    `cursus:${curriculum.id}:satisfiedVia`,
+    {},
+    (v) => JSON.stringify(v),
+    (raw) => {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      return Object.fromEntries(
+        Object.entries(parsed).filter(
+          (e): e is [string, string] => courseIds.has(e[0]) && typeof e[1] === 'string',
+        ),
+      );
+    },
+  );
+  // Only entries whose course is still marked taken are meaningful
+  const satisfiedVia = useMemo(
+    () => new Map(Object.entries(satisfiedViaRaw).filter(([oldId]) => takenIds.has(oldId))),
+    [satisfiedViaRaw, takenIds],
+  );
+  // Drop stale entries when a course is unmarked by any other path (mark mode, reset)
+  useEffect(() => {
+    if (Object.keys(satisfiedViaRaw).length !== satisfiedVia.size) {
+      setSatisfiedViaRaw(Object.fromEntries(satisfiedVia));
+    }
+  }, [satisfiedVia, satisfiedViaRaw, setSatisfiedViaRaw]);
+  const satisfiedViaCodes = useMemo(() => {
+    const newCourses = new Map(getCurriculum(NEW_PLAN_ID).courses.map((c) => [c.id, c.code]));
+    return new Map([...satisfiedVia].map(([oldId, newId]) => [oldId, newCourses.get(newId) ?? newId]));
+  }, [satisfiedVia]);
+
   const [plan, setPlan] = useState<PlanResult | null>(null);
   const [hideTaken, setHideTaken] = useState(false);
   const [maxCredits, setMaxCredits] = usePersistedState<number>(
@@ -259,7 +290,29 @@ function Planner({ curriculum, onCurriculumChange }: PlannerProps) {
     setHideTaken(true);
   }, [allCourses, takenIds, currentIds, maxCredits]);
 
+  /** Mark an old-plan course as completed with a new-plan course (newId), or undo it (null). */
+  const handleSatisfyVia = useCallback((oldId: string, newId: string | null) => {
+    setSatisfiedViaRaw((prev) => {
+      const next = { ...prev };
+      if (newId) next[oldId] = newId;
+      else delete next[oldId];
+      return next;
+    });
+    setTakenIds((prev) => {
+      const next = new Set(prev);
+      if (newId) next.add(oldId);
+      else next.delete(oldId);
+      return next;
+    });
+    if (newId) setCurrentIds((prev) => { const next = new Set(prev); next.delete(oldId); return next; });
+    setPlan(null);
+    setCustomSemesters(null);
+    setDragDropMode(false);
+    setHideTaken(false);
+  }, [setSatisfiedViaRaw, setTakenIds, setCurrentIds]);
+
   const handleReset = useCallback(() => {
+    setSatisfiedViaRaw({});
     setTakenIds(new Set());
     setCurrentIds(new Set());
     setPlan(null);
@@ -538,6 +591,7 @@ function Planner({ curriculum, onCurriculumChange }: PlannerProps) {
             onHeaderSemesterClick={handleHeaderSemesterClick}
             dragDropMode={dragDropMode}
             violatingIds={violatingIds}
+            satisfiedViaCodes={satisfiedViaCodes}
             onCourseDrop={handleCourseDrop}
             showMiniMap={!isMobile}
           />
@@ -551,6 +605,9 @@ function Planner({ curriculum, onCurriculumChange }: PlannerProps) {
             ancestors={ancestors}
             descendants={descendants}
             takenIds={takenIds}
+            currentIds={currentIds}
+            satisfiedVia={satisfiedVia}
+            onSatisfyVia={handleSatisfyVia}
             courseMap={courseMap}
             onClose={() => setSelectedId(null)}
             onNavigate={setSelectedId}

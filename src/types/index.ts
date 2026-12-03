@@ -54,6 +54,7 @@ export interface CourseNodeData extends Record<string, unknown> {
   highlight: HighlightState;
   dimmed: boolean;
   taken: boolean;          // student has already completed this course
+  satisfiedVia: string | null; // code of the new-plan course it was completed with (transition rules)
   current: boolean;        // student is taking this course in the current semester
   markMode: boolean;       // global flag: clicks toggle taken/current instead of highlighting
   plannedSemester: number | null; // semester assigned by the scheduler (null = no plan)

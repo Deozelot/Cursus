@@ -43,6 +43,8 @@ export interface GraphProps {
   onHeaderSemesterClick: (headerId: string) => void;
   dragDropMode?: boolean;
   violatingIds?: Set<string>;
+  /** Taken courses completed with a new-plan course → that course's code. */
+  satisfiedViaCodes: Map<string, string>;
   onCourseDrop?: (courseId: string, targetSemester: number) => void;
   showMiniMap?: boolean;
 }
@@ -73,6 +75,7 @@ export default function StudyPlanGraphCanvas({
   onHeaderSemesterClick,
   dragDropMode = false,
   violatingIds = new Set(),
+  satisfiedViaCodes,
   onCourseDrop,
   showMiniMap = true,
 }: GraphProps) {
@@ -115,9 +118,10 @@ export default function StudyPlanGraphCanvas({
         handleSelect,
         violatingIds,
         dragDropMode,
+        satisfiedViaCodes,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allCourses, selectedId, ancestors, descendants, hiddenAreas, takenIds, currentIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect, violatingIds, dragDropMode],
+    [allCourses, selectedId, ancestors, descendants, hiddenAreas, takenIds, currentIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect, violatingIds, dragDropMode, satisfiedViaCodes],
   );
 
   const headerNodes = useMemo(

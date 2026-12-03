@@ -104,6 +104,7 @@ export function computePositions(
  * @param onSelect          Callback fired when the user clicks a node (receives course id)
  * @param violatingIds      Courses whose prerequisites appear in the same or a later semester
  * @param dragDropMode      Enables draggable nodes and the ghost/placeholder drag UX
+ * @param satisfiedViaCodes Taken courses completed with a new-plan course → that course's code
  */
 export function buildGraph(
   courses: Course[],
@@ -121,6 +122,7 @@ export function buildGraph(
   onSelect: (id: string) => void,
   violatingIds: Set<string> = new Set(),
   dragDropMode = false,
+  satisfiedViaCodes: Map<string, string> = new Map(),
 ): { nodes: CourseFlowNode[]; edges: Edge[] } {
   const positions = computePositions(courses, {
     takenIds,
@@ -172,6 +174,7 @@ export function buildGraph(
           highlight,
           dimmed,
           taken,
+          satisfiedVia: taken ? (satisfiedViaCodes.get(course.id) ?? null) : null,
           current,
           markMode,
           plannedSemester,
