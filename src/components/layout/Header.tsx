@@ -3,10 +3,14 @@ import Icon from '../ui/Icon';
 import HeaderBtn from '../ui/HeaderBtn';
 import SettingsPopover from './SettingsPopover';
 import type { PlanResult } from '../../utils/scheduler';
+import type { Curriculum } from '../../types';
 
 type MarkModeType = 'none' | 'taken' | 'current';
 
 interface HeaderProps {
+  curricula: Curriculum[];
+  curriculumId: string;
+  onCurriculumChange: (id: string) => void;
   isMobile: boolean;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -34,6 +38,9 @@ interface HeaderProps {
 }
 
 export default function Header({
+  curricula,
+  curriculumId,
+  onCurriculumChange,
   isMobile,
   sidebarOpen,
   onToggleSidebar,
@@ -104,8 +111,21 @@ export default function Header({
           <h1 style={{ margin: 0, fontSize: 23, fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.1, fontFamily: "'Space Grotesk', 'Manrope', sans-serif", letterSpacing: '0.02em' }}>
             Cursus
           </h1>
-          <p style={{ margin: '1px 0 0', fontSize: 14, color: 'var(--text-soft)' }}>
-            Ing. de Sistemas y Computación · Uniandes · 2026-20
+          <p style={{ margin: '1px 0 0', fontSize: 14, color: 'var(--text-soft)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {!isMobile && <span>Ing. de Sistemas y Computación · Uniandes ·</span>}
+            <select
+              className="curriculum-select"
+              value={curriculumId}
+              onChange={(e) => onCurriculumChange(e.target.value)}
+              aria-label="Plan de estudios"
+              title={curricula.find((c) => c.id === curriculumId)?.description}
+            >
+              {curricula.map((c) => (
+                <option key={c.id} value={c.id} title={c.description}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
           </p>
         </div>
       </div>

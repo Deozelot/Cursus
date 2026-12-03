@@ -34,6 +34,7 @@ interface PositionOptions {
  *   taken courses   → column -1  at x = −2 × COL_WIDTH
  *   current courses → column  0  at x = −COL_WIDTH
  *   other courses   → x = (plannedSemester − 1) × COL_WIDTH
+ *   courses not in the plan (skipped choice-group alternatives, cycles) → no position
  *
  * General formula: x = (effectiveSemester − 1) × COL_WIDTH
  */
@@ -46,19 +47,20 @@ export function computePositions(
     number
   >;
 
-  const effectiveSemester = (c: Course): number => {
+  const effectiveSemester = (c: Course): number | null => {
     if (showPlan) {
       if (takenIds?.has(c.id)) return -1;           // "Tomadas" column at x = -2*COL_WIDTH
       if (currentIds?.has(c.id)) return 0;          // "En curso" column at x = -COL_WIDTH
-      return plannedSemesterMap?.get(c.id) ?? 1;    // fallback to first plan semester
+      return plannedSemesterMap?.get(c.id) ?? null; // not in the plan (e.g. skipped alternative)
     }
     return c.semester;
   };
 
-  // Group by effective semester
+  // Group by effective semester; courses without one get no position
   const bySemester = new Map<number, Course[]>();
   for (const c of courses) {
     const sem = effectiveSemester(c);
+    if (sem === null) continue;
     if (!bySemester.has(sem)) bySemester.set(sem, []);
     bySemester.get(sem)!.push(c);
   }
@@ -132,8 +134,9 @@ export function buildGraph(
   const nodes: CourseFlowNode[] = courses
     .filter((c) => !hiddenAreas.has(c.area))
     .filter((c) => !hideTaken || !takenIds.has(c.id))
+    .filter((c) => positions.has(c.id))
     .map((course) => {
-      const pos = positions.get(course.id) ?? { x: 0, y: 0 };
+      const pos = positions.get(course.id)!;
       const taken = takenIds.has(course.id);
       const current = !taken && currentIds.has(course.id);
 
@@ -186,45 +189,48 @@ export function buildGraph(
   const edges: Edge[] = [];
   for (const course of courses) {
     if (!visibleIds.has(course.id)) continue;
-    for (const prereqId of course.prerequisites) {
-      if (!visibleIds.has(prereqId)) continue;
+    const reqs: Array<{ id: string; coreq: boolean }> = [
+      ...course.prerequisites.map((id) => ({ id, coreq: false })),
+      ...(course.corequisites ?? []).map((id) => ({ id, coreq: true })),
+    ];
+    for (const { id: reqId, coreq } of reqs) {
+      if (!visibleIds.has(reqId)) continue;
 
       const bothDone =
         (takenIds.has(course.id) || currentIds.has(course.id)) &&
-        (takenIds.has(prereqId) || currentIds.has(prereqId));
+        (takenIds.has(reqId) || currentIds.has(reqId));
       const isHighlighted =
         !bothDone &&
-        (prereqId === selectedId || course.id === selectedId);
+        (reqId === selectedId || course.id === selectedId);
 
-      const mutedColor = takenIds.has(course.id) && takenIds.has(prereqId)
+      const mutedColor = takenIds.has(course.id) && takenIds.has(reqId)
         ? '#16a34a55'
         : '#3b82f655';
 
+      const color = bothDone
+        ? mutedColor
+        : isHighlighted
+        ? '#f59e0b'
+        : anySelected
+        ? '#9ca3af33'
+        : '#9ca3af';
+
       edges.push({
-        id: `${prereqId}->${course.id}`,
-        source: prereqId,
+        // Corequisite edges use a distinct id so they never collide with a prerequisite edge
+        id: coreq ? `${reqId}~>${course.id}` : `${reqId}->${course.id}`,
+        source: reqId,
         target: course.id,
         type: 'smoothstep',
-        animated: isHighlighted,
+        // Dashed corequisite edges keep their dash; the animated dash would hide the distinction
+        animated: isHighlighted && !coreq,
         style: {
-          stroke: bothDone
-            ? mutedColor
-            : isHighlighted
-            ? '#f59e0b'
-            : anySelected
-            ? '#9ca3af33'
-            : '#9ca3af',
+          stroke: color,
           strokeWidth: isHighlighted ? 2.5 : 1,
+          ...(coreq ? { strokeDasharray: '6 4' } : {}),
         },
         markerEnd: {
           type: 'arrowclosed' as const,
-          color: bothDone
-            ? mutedColor
-            : isHighlighted
-            ? '#f59e0b'
-            : anySelected
-            ? '#9ca3af33'
-            : '#9ca3af',
+          color,
           width: 16,
           height: 16,
         },

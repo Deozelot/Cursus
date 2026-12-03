@@ -29,7 +29,9 @@ export function usePersistedState<T>(
   });
 
   useEffect(() => {
-    localStorage.setItem(key, serialize(state));
+    try {
+      localStorage.setItem(key, serialize(state));
+    } catch { /* storage full or unavailable — keep working in memory */ }
   // serialize is a stable inline fn at call site — key and serialize intentionally stable
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, state]);

@@ -1,6 +1,6 @@
 # Cursus
 
-Interactive prerequisite graph and schedule planner for the Ingeniería de Sistemas y Computación curriculum at Universidad de los Andes (plan 2026-20).
+Interactive prerequisite graph and schedule planner for the Ingeniería de Sistemas y Computación curriculum at Universidad de los Andes. Supports two study plans: the new **plan 2026-20** and the previous **currículo 2024** (pensum antiguo).
 
 **Live demo:** https://deozelot.github.io/cursus/
 
@@ -8,9 +8,11 @@ Interactive prerequisite graph and schedule planner for the Ingeniería de Siste
 
 ## Features
 
-- **Prerequisite graph** — 53 courses rendered as nodes; arrows show which courses unlock which.
+- **Two study plans** — switch between *Plan 2026-20* (53 courses) and *Plan 2024* (59 nodes) from the header selector. Progress (taken / in-progress courses) is stored separately for each plan.
+- **Prerequisite graph** — courses rendered as nodes; solid arrows show prerequisites, dashed arrows show corequisites.
 - **Ancestor / descendant highlighting** — click any course to highlight all of its prerequisites (blue) and all courses that require it (red), dimming everything else.
-- **Area filtering** — toggle visibility per academic area (10 areas total).
+- **Area filtering** — toggle visibility per academic area (only the areas used by the selected plan are listed).
+- **Choice groups** — mutually exclusive alternatives (e.g. ISIS-3425 / ISIS-3710 in plan 2024) count once in credits and only one is scheduled.
 - **Search** — filter courses by name or code; unmatched nodes dim instantly.
 - **Taken / in-progress tracking** — mark completed or currently enrolled courses; the graph updates available paths and shows state in every node badge.
 - **Schedule generator** — given your completed courses, produces an optimised semester-by-semester plan using a greedy critical-path algorithm (configurable credit cap, default 20 cr/sem).
@@ -67,14 +69,21 @@ cursus/
     ├── types/
     │   └── index.ts                # Course, AreaType, CourseNodeData, AREA_META, AREA_ORDER
     │
+    ├── context/
+    │   └── CurriculumContext.tsx   # React context exposing the selected plan (useCurriculum)
+    │
     ├── data/
-    │   └── courses.ts              # 53-course catalogue (Uniandes ISIS 2026-20)
+    │   ├── curricula.ts            # CURRICULA registry, DEFAULT_CURRICULUM_ID, getCurriculum
+    │   ├── courses2026.ts          # 53-course catalogue (Uniandes ISIS 2026-20)
+    │   └── courses2024.ts          # 59-node catalogue (Uniandes ISIS currículo 2024)
     │
     ├── hooks/
     │   ├── usePersistedState.ts    # Generic useState + localStorage sync
     │   └── useWindowWidth.ts       # Responsive breakpoint helper
     │
     ├── utils/
+    │   ├── curriculumUtils.ts      # Credit/course counting (choice groups once), areasInUse, skippedAlternatives
+    │   ├── storageMigration.ts     # Moves pre-multi-plan localStorage keys to the 2026-20 namespace
     │   ├── graphTraversal.ts       # getAncestors / getDescendants (DFS on prereq DAG)
     │   ├── graphLayout.ts          # Layout constants, computePositions, buildGraph
     │   ├── courseNodeStyle.ts      # resolveNodeStyle — pure visual-state resolver
@@ -118,9 +127,26 @@ interface Course {
   area: AreaType;
   semester: number;         // suggested semester in the official plan (1–8)
   prerequisites: string[];  // ids of required prior courses
+  corequisites?: string[];  // ids that may be taken in the same semester or earlier
   isElective?: boolean;
+  choiceGroup?: string;     // members of a group are alternatives — take only one
+  notes?: string;           // transcription decisions / rules, shown in the detail panel
 }
 ```
+
+### `Curriculum`
+
+```ts
+interface Curriculum {
+  id: string;          // '2026-20' | '2024' — also namespaces localStorage progress
+  label: string;       // selector label, e.g. "Plan 2024"
+  description: string;
+  source: string;      // official document the data was transcribed from
+  courses: Course[];
+}
+```
+
+Components read the selected plan with `useCurriculum()`; nothing imports a course list directly. `App` remounts the planner (`key={curriculum.id}`) when the plan changes, so all per-plan state reloads cleanly.
 
 ### `AreaType` — the ten academic areas
 
@@ -162,7 +188,7 @@ The React Flow data payload for every course node. Key fields:
 
 | Export | Description |
 |---|---|
-| `getAncestors(id, courses)` | DFS upward through the prereq graph; returns all transitive prerequisite IDs |
+| `getAncestors(id, courses)` | DFS upward through the requirement graph (prerequisites + corequisites); returns all transitive requirement IDs |
 | `getDescendants(id, courses)` | Builds a reverse adjacency map, then DFS downward; returns all transitive dependent IDs |
 
 ### `src/utils/graphLayout.ts`
@@ -174,17 +200,18 @@ The React Flow data payload for every course node. Key fields:
 | `ROW_HEIGHT` | 160 px — vertical distance between nodes in the same column |
 | `HEADER_Y` | 70 px — top margin reserved for semester header labels |
 | `NODE_X_OFFSET` | Centers a node within its lane |
-| `computePositions(courses, opts)` | Maps each course to an (x, y). Normal mode: `x = (semester − 1) × COL_WIDTH`. Plan mode: taken courses go to a "Tomadas" column at `x = −2 × COL_WIDTH`, current courses to "En curso" at `x = −COL_WIDTH`, others use their scheduled semester. |
-| `buildGraph(...)` | Assembles the full React Flow `nodes` + `edges` arrays. Applies highlight, dim, violation, and drag state to each node's data. Edges are animated and gold-colored when connected to the selected course; muted green when both endpoints are taken. |
+| `computePositions(courses, opts)` | Maps each course to an (x, y). Normal mode: `x = (semester − 1) × COL_WIDTH`. Plan mode: taken courses go to a "Tomadas" column at `x = −2 × COL_WIDTH`, current courses to "En curso" at `x = −COL_WIDTH`, others use their scheduled semester; courses not in the plan (skipped choice-group alternatives) get no node. |
+| `buildGraph(...)` | Assembles the full React Flow `nodes` + `edges` arrays. Applies highlight, dim, violation, and drag state to each node's data. Edges are animated and gold-colored when connected to the selected course; muted green when both endpoints are taken; corequisite edges are dashed. |
 
 ### `src/utils/scheduler.ts`
 
 `generatePlan(allCourses, takenIds, currentIds, maxCredits?)` implements list-scheduling on the prerequisite DAG:
 
 1. **Criticality** — precompute for every remaining course the number of transitive descendants. Courses on the longest chains score highest and are taken as early as possible.
-2. **Availability** — a course is available when every listed prerequisite is either completed (taken or already scheduled) or absent from the catalogue (treated as an external satisfied requirement).
-3. **Greedy fill** — each round, sort available courses by criticality (desc), break ties by credits (desc), then add greedily up to `maxCredits`. If every available course individually exceeds the cap, force the smallest one in to make progress.
-4. **Loop until empty** — or until no course becomes available (unresolvable cycle), in which case the remaining courses are returned in `PlanResult.unscheduled`.
+2. **Choice groups** — for each group, if a member is taken/in progress the others are skipped; otherwise the member with the fewest pending requirements is kept (ties → catalogue order). Skipped members are returned in `PlanResult.skipped` and count as satisfied.
+3. **Availability** — a course is available when every listed prerequisite is either completed (taken or already scheduled) or absent from the catalogue (treated as an external satisfied requirement).
+4. **Greedy fill** — each round, sort available courses by criticality (desc), break ties by credits (desc), then add greedily up to `maxCredits`. A course with corequisites also needs each of them completed or picked in the same round (passes repeat until nothing else fits). If nothing fits, force the smallest course in to make progress.
+5. **Loop until empty** — or until no course becomes available (unresolvable cycle), in which case the remaining courses are returned in `PlanResult.unscheduled`.
 
 `buildPlannedSemesterMap(plan)` flattens the result into `Map<courseId, semesterNumber>` for O(1) lookup during graph rendering.
 
@@ -212,7 +239,7 @@ Empty states: zero search results show a "Limpiar búsqueda" action; all areas h
 
 ### `src/App.tsx`
 
-Holds all application state. Uses `usePersistedState` (a thin `useState` + `localStorage` sync hook) for `takenIds`, `currentIds`, `hiddenAreas`, `maxCredits`, `collapsedSections`, and `theme`. Derives `ancestors`, `descendants`, `displayPlan`, `violatingIds`, `planStats`, `searchMatchIds`, and more via `useMemo`. Passes everything down through `Header`, `Sidebar`, `Graph`, and `DetailPanel`.
+`App` owns the selected plan (`cursus:curriculum`) and renders `Planner` inside a `CurriculumProvider`. `Planner` holds all other application state. Uses `usePersistedState` (a thin `useState` + `localStorage` sync hook) for `takenIds`, `currentIds`, `hiddenAreas`, `maxCredits`, `collapsedSections`, and `theme`. Derives `ancestors`, `descendants`, `displayPlan`, `violatingIds`, `planStats`, `searchMatchIds`, and more via `useMemo`. Passes everything down through `Header`, `Sidebar`, `Graph`, and `DetailPanel`.
 
 ---
 
@@ -231,7 +258,7 @@ A **semester header click** in mark-taken or mark-current mode toggles all cours
 
 ### Violation detection
 
-`computeViolations` (in `App.tsx`) scans the drag-edited plan and flags any course whose prerequisite appears in the same or a later semester. It only runs while drag-drop mode is active and the user has edited the auto-generated plan.
+`computeViolations` (in `App.tsx`) scans the drag-edited plan and flags any course whose prerequisite appears in the same or a later semester, or whose corequisite appears in a later semester. It only runs while drag-drop mode is active and the user has edited the auto-generated plan.
 
 ### State flow
 
@@ -252,12 +279,15 @@ Derived values (`ancestors`, `descendants`, `violatingIds`, `searchMatchIds`, `p
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `cursus:takenIds` | `string[]` | `[]` | IDs of completed courses |
-| `cursus:currentIds` | `string[]` | `[]` | IDs of in-progress courses |
+| `cursus:curriculum` | `string` | `'2026-20'` | Selected study plan |
+| `cursus:<planId>:takenIds` | `string[]` | `[]` | IDs of completed courses, per plan |
+| `cursus:<planId>:currentIds` | `string[]` | `[]` | IDs of in-progress courses, per plan |
 | `cursus:hiddenAreas` | `AreaType[]` | `[]` | Hidden academic areas |
 | `cursus:maxCredits` | `number` | `20` | Credit cap for schedule generation |
 | `cursus:collapsedSections` | `string[]` | `['leyenda','stats']` | Collapsed sidebar section IDs |
 | `cursus:theme` | `'dark' \| 'light'` | `'dark'` | UI theme |
+
+Older versions stored progress as `cursus:takenIds` / `cursus:currentIds` (always plan 2026-20). `migrateLegacyStorage()` moves them to `cursus:2026-20:*` on startup.
 
 ---
 
@@ -265,7 +295,7 @@ Derived values (`ancestors`, `descendants`, `violatingIds`, `searchMatchIds`, `p
 
 ### Adding or editing a course
 
-All course data lives in [`src/data/courses.ts`](src/data/courses.ts). Each entry follows the `Course` interface (see Data model above).
+Course data lives in [`src/data/courses2026.ts`](src/data/courses2026.ts) and [`src/data/courses2024.ts`](src/data/courses2024.ts). Each entry follows the `Course` interface (see Data model above).
 
 ```ts
 {
@@ -280,7 +310,25 @@ All course data lives in [`src/data/courses.ts`](src/data/courses.ts). Each entr
 }
 ```
 
-When the official plan lists "A o B" alternatives, use the primary option (A) as the single prerequisite. The scheduler and violation detector treat all listed prerequisites as hard requirements.
+When the official plan lists "A o B" alternatives, use the option that exists in the plan as the single prerequisite, and record the official wording in `notes`. The scheduler and violation detector treat all listed prerequisites as hard requirements.
+
+### Adding another study plan
+
+1. Create `src/data/coursesXXXX.ts` exporting a `Course[]`.
+2. Register it in `CURRICULA` in [`src/data/curricula.ts`](src/data/curricula.ts). The `id` namespaces stored progress — never change it after release.
+3. Semester headers, lanes, areas and stats are derived from the data; per-semester credits should match the official chart (choice groups count once).
+
+### Plan 2024 transcription notes
+
+Source: *Currículo 2024 – Ingeniería de Sistemas y Computación* (versión con Precálculo). Decisions that are not a literal reading of the chart are stored in each course's `notes` and shown in the app:
+
+- **Areas** — the 2024 chart is black & white with no area legend; areas are this project's classification, reusing the 2026-20 palette. Electivas profesionales are filed under *Programación y Software*.
+- **MATE-1203 ← MATE-1201** — not drawn in the chart, assumed because this version of the chart is for students starting with Precálculo. Students placed directly into Cálculo mark MATE-1201 as taken.
+- **FISI-1528** — chart says "FISI-1018 o FISI-1528" (self-reference typo); FISI-1518 is used.
+- **ISIS-1106 corequisite ESCR-1102** — dashed arrow in the chart.
+- **ESCR-1101 → ESCR-1102** — both are 8-week courses in semester 1; since 1101 is a prerequisite, the scheduler places them in consecutive semesters.
+- **Footnotes encoded as prerequisites** — ISIS courses of semesters 6–8 (incl. electivas profesionales) require LENG-2999 + ESCR-1102; ISIS-3007 requires every obligatory level 1–2 course; electivas profesionales require ISIS-2007 (level-4 rule).
+- **ISIS-3425 / ISIS-3710** — choice group `C7`.
 
 ### Adding a new area
 
@@ -302,7 +350,7 @@ There is currently no unit-test suite. The pure utility functions (`resolveNodeS
 ## Design constraints
 
 - **`AREA_META` colors are fixed** — the ten area colors in `src/types/index.ts` are set by the department and must not be modified. All visual design tasks work around them (category stripe on the node left edge, badge background, footer label) rather than replacing them.
-- **`courses.ts` prerequisites** — when the official plan lists "A o B" alternatives, the primary option (A) is used. The scheduler treats all prereqs as hard requirements.
+- **Course data prerequisites** — when the official plan lists "A o B" alternatives, the in-plan option is used. The scheduler treats all prereqs as hard requirements.
 
 ---
 

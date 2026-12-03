@@ -2,21 +2,30 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import Graph from './components/graph/Graph';
 import { useWindowWidth } from './hooks/useWindowWidth';
 import { usePersistedState } from './hooks/usePersistedState';
-import { courses as allCourses } from './data/courses';
+import { CURRICULA, getCurriculum, DEFAULT_CURRICULUM_ID } from './data/curricula';
+import { CurriculumProvider } from './context/CurriculumContext';
 import { getAncestors, getDescendants } from './utils/graphTraversal';
 import { generatePlan } from './utils/scheduler';
 import type { PlanResult, ScheduledSemester } from './utils/scheduler';
 import { AREA_META } from './types';
-import type { AreaType } from './types';
+import type { AreaType, Course, Curriculum } from './types';
+import { pendingCount } from './utils/curriculumUtils';
 import { exportPlanToPdf } from './utils/pdfExport';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
 import DetailPanel from './components/layout/DetailPanel';
 
+/**
+ * Courses in the edited plan whose requirements are not met:
+ *   • a prerequisite must be done or planned in an EARLIER semester;
+ *   • a corequisite must be done or planned in the SAME or an earlier semester.
+ * Choice-group alternatives left out of the plan (`skippedIds`) count as satisfied.
+ */
 function computeViolations(
   semesters: ScheduledSemester[],
   takenIds: Set<string>,
   currentIds: Set<string>,
+  skippedIds: Set<string>,
 ): Set<string> {
   const semesterOf = new Map<string, number>();
   for (const sem of semesters) {
@@ -24,24 +33,66 @@ function computeViolations(
       semesterOf.set(course.id, sem.semester);
     }
   }
+  const isDone = (id: string) => takenIds.has(id) || currentIds.has(id) || skippedIds.has(id);
   const violations = new Set<string>();
   for (const sem of semesters) {
     for (const course of sem.courses) {
       const s = sem.semester;
-      for (const prereqId of course.prerequisites) {
-        if (takenIds.has(prereqId) || currentIds.has(prereqId)) continue;
-        const prereqSem = semesterOf.get(prereqId);
-        if (prereqSem === undefined || prereqSem >= s) {
-          violations.add(course.id);
-          break;
-        }
-      }
+      const prereqBad = course.prerequisites.some((id) => {
+        if (isDone(id)) return false;
+        const reqSem = semesterOf.get(id);
+        return reqSem === undefined || reqSem >= s;
+      });
+      const coreqBad = (course.corequisites ?? []).some((id) => {
+        if (isDone(id)) return false;
+        const reqSem = semesterOf.get(id);
+        return reqSem === undefined || reqSem > s;
+      });
+      if (prereqBad || coreqBad) violations.add(course.id);
     }
   }
   return violations;
 }
 
+/** Keeps only the first member of each choice group (used when marking a whole semester). */
+function oneOfEachChoiceGroup(list: Course[], alreadyMarked: Set<string>): Course[] {
+  const marked = new Set(list.filter((c) => c.choiceGroup && alreadyMarked.has(c.id)).map((c) => c.choiceGroup));
+  const seen = new Set<string>();
+  return list.filter((c) => {
+    if (!c.choiceGroup) return true;
+    if (marked.has(c.choiceGroup)) return alreadyMarked.has(c.id);
+    if (seen.has(c.choiceGroup)) return false;
+    seen.add(c.choiceGroup);
+    return true;
+  });
+}
+
+/** Root: picks the study plan and remounts the planner when it changes. */
 export default function App() {
+  const [curriculumId, setCurriculumId] = usePersistedState<string>(
+    'cursus:curriculum',
+    DEFAULT_CURRICULUM_ID,
+    (v) => v,
+    (raw) => getCurriculum(raw).id,
+  );
+  const curriculum = getCurriculum(curriculumId);
+
+  return (
+    <CurriculumProvider value={curriculum}>
+      {/* key: per-plan state (taken/current/plan) is reloaded from scratch for each plan */}
+      <Planner key={curriculum.id} curriculum={curriculum} onCurriculumChange={setCurriculumId} />
+    </CurriculumProvider>
+  );
+}
+
+interface PlannerProps {
+  curriculum: Curriculum;
+  onCurriculumChange: (id: string) => void;
+}
+
+function Planner({ curriculum, onCurriculumChange }: PlannerProps) {
+  const allCourses = curriculum.courses;
+
   // ── Core UI state ──────────────────────────────────────────────────────────
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hiddenAreas, setHiddenAreas] = usePersistedState<Set<AreaType>>(
@@ -54,15 +105,16 @@ export default function App() {
   // ── Taken-courses + plan state ─────────────────────────────────────────────
   type MarkModeType = 'none' | 'taken' | 'current';
   const [markMode, setMarkMode] = useState<MarkModeType>('none');
-  const courseIds = useMemo(() => new Set(allCourses.map((c) => c.id)), []);
+  const courseIds = useMemo(() => new Set(allCourses.map((c) => c.id)), [allCourses]);
+  // Progress is stored per plan: course ids differ between plans
   const [takenIds, setTakenIds] = usePersistedState<Set<string>>(
-    'cursus:takenIds',
+    `cursus:${curriculum.id}:takenIds`,
     new Set<string>(),
     (v) => JSON.stringify([...v]),
     (raw) => new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id))),
   );
   const [currentIds, setCurrentIds] = usePersistedState<Set<string>>(
-    'cursus:currentIds',
+    `cursus:${curriculum.id}:currentIds`,
     new Set<string>(),
     (v) => JSON.stringify([...v]),
     (raw) => new Set((JSON.parse(raw) as string[]).filter((id) => courseIds.has(id))),
@@ -105,21 +157,21 @@ export default function App() {
   // ── Derived ────────────────────────────────────────────────────────────────
   const selectedCourse = useMemo(
     () => (markMode === 'none' ? (allCourses.find((c) => c.id === selectedId) ?? null) : null),
-    [selectedId, markMode],
+    [allCourses, selectedId, markMode],
   );
 
   const ancestors = useMemo(
     () => (selectedId && markMode === 'none' ? getAncestors(selectedId, allCourses) : new Set<string>()),
-    [selectedId, markMode],
+    [allCourses, selectedId, markMode],
   );
 
   const descendants = useMemo(
     () =>
       selectedId && markMode === 'none' ? getDescendants(selectedId, allCourses) : new Set<string>(),
-    [selectedId, markMode],
+    [allCourses, selectedId, markMode],
   );
 
-  const courseMap = useMemo(() => new Map(allCourses.map((c) => [c.id, c])), []);
+  const courseMap = useMemo(() => new Map(allCourses.map((c) => [c.id, c])), [allCourses]);
 
   const displayPlan = useMemo(() => {
     if (!plan) return null;
@@ -128,9 +180,9 @@ export default function App() {
   }, [plan, customSemesters]);
 
   const violatingIds = useMemo(() => {
-    if (!customSemesters || !dragDropMode) return new Set<string>();
-    return computeViolations(customSemesters, takenIds, currentIds);
-  }, [customSemesters, dragDropMode, takenIds, currentIds]);
+    if (!customSemesters || !dragDropMode || !plan) return new Set<string>();
+    return computeViolations(customSemesters, takenIds, currentIds, new Set(plan.skipped.map((c) => c.id)));
+  }, [customSemesters, dragDropMode, takenIds, currentIds, plan]);
 
   // ── Event handlers ─────────────────────────────────────────────────────────
 
@@ -205,7 +257,7 @@ export default function App() {
     setSelectedId(null);
     setSearchQuery('');
     setHideTaken(true);
-  }, [takenIds, currentIds, maxCredits]);
+  }, [allCourses, takenIds, currentIds, maxCredits]);
 
   const handleReset = useCallback(() => {
     setTakenIds(new Set());
@@ -235,8 +287,8 @@ export default function App() {
 
   const handleExportPdf = useCallback(() => {
     if (!displayPlan) return;
-    exportPlanToPdf(displayPlan, maxCredits);
-  }, [displayPlan, maxCredits]);
+    exportPlanToPdf(displayPlan, maxCredits, curriculum.label);
+  }, [displayPlan, maxCredits, curriculum.label]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -261,7 +313,7 @@ export default function App() {
 
 
   const handleCourseDrop = useCallback((courseId: string, targetSem: number) => {
-    const course = allCourses.find((c) => c.id === courseId);
+    const course = courseMap.get(courseId);
     if (!course) return;
     // If it was a current-semester course, pull it out of that column so it
     // lands in the plan semester instead of snapping back to "En curso".
@@ -283,7 +335,7 @@ export default function App() {
       updated[targetIdx] = { ...updated[targetIdx], courses: newCourses, totalCredits: newCourses.reduce((s, c) => s + c.credits, 0) };
       return updated;
     });
-  }, []);
+  }, [courseMap]);
 
   const handleEnterDragDrop = useCallback(() => {
     setDragDropMode(true);
@@ -316,15 +368,19 @@ export default function App() {
       count: current.length,
       credits: current.reduce((s, c) => s + c.credits, 0),
     };
-  }, [currentIds]);
+  }, [allCourses, currentIds]);
 
   const handleHeaderSemesterClick = useCallback(
     (headerId: string) => {
       if (markMode === 'none') return;
-      let semCourses: typeof allCourses;
+      let semCourses: Course[];
       if (headerId.startsWith('header-orig-')) {
         const sem = parseInt(headerId.replace('header-orig-', ''));
-        semCourses = allCourses.filter((c) => c.semester === sem);
+        // Only one course per choice group: the student takes just one of them
+        semCourses = oneOfEachChoiceGroup(
+          allCourses.filter((c) => c.semester === sem),
+          markMode === 'taken' ? takenIds : currentIds,
+        );
       } else if (headerId.startsWith('header-plan-')) {
         const planSem = parseInt(headerId.replace('header-plan-', ''));
         const semesterEntry = plan?.semesters.find((s) => s.semester === planSem);
@@ -357,16 +413,16 @@ export default function App() {
       setPlan(null);
       setHideTaken(false);
     },
-    [markMode, plan, takenIds],
+    [allCourses, markMode, plan, takenIds, currentIds],
   );
 
   // ── Plan summary stats ─────────────────────────────────────────────────────
   const planStats = useMemo(() => {
     if (!displayPlan) return null;
     const totalCr = displayPlan.semesters.reduce((s, sem) => s + sem.totalCredits, 0);
-    const remaining = allCourses.filter((c) => !takenIds.has(c.id)).length;
+    const remaining = pendingCount(allCourses, takenIds);
     return { semesters: displayPlan.semesters.length, totalCr, remaining };
-  }, [displayPlan, takenIds]);
+  }, [allCourses, displayPlan, takenIds]);
 
   const scheduleWarning = useMemo((): string | null => {
     if (!displayPlan || displayPlan.unscheduled.length === 0) return null;
@@ -384,7 +440,7 @@ export default function App() {
         c.code.toLowerCase().includes(q),
       ).map((c) => c.id),
     );
-  }, [searchQuery]);
+  }, [allCourses, searchQuery]);
 
   const takenStats = useMemo(() => {
     const taken = allCourses.filter((c) => takenIds.has(c.id));
@@ -392,13 +448,16 @@ export default function App() {
       count: taken.length,
       credits: taken.reduce((s, c) => s + c.credits, 0),
     };
-  }, [takenIds]);
+  }, [allCourses, takenIds]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="app-shell">
       <a href="#graph" className="skip-link">Saltar al grafo</a>
       <Header
+        curricula={CURRICULA}
+        curriculumId={curriculum.id}
+        onCurriculumChange={onCurriculumChange}
         isMobile={isMobile}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
@@ -458,6 +517,8 @@ export default function App() {
           onExportPdf={handleExportPdf}
           courseMap={courseMap}
           violatingIds={violatingIds}
+          takenIds={takenIds}
+          currentIds={currentIds}
         />
 
         {/* ── Main graph ─────────────────────────────────────────────────────── */}

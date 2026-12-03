@@ -56,7 +56,7 @@ function checkPageBreak(
   return y;
 }
 
-export function exportPlanToPdf(plan: PlanResult, maxCredits: number): void {
+export function exportPlanToPdf(plan: PlanResult, maxCredits: number, curriculumLabel: string): void {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   const pageW = 210;
@@ -92,7 +92,7 @@ export function exportPlanToPdf(plan: PlanResult, maxCredits: number): void {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
-  doc.text('Ingeniería de Sistemas y Computación · Universidad de los Andes · Plan 2026-20', marginL, y);
+  doc.text(`Ingeniería de Sistemas y Computación · Universidad de los Andes · ${curriculumLabel}`, marginL, y);
   y += 5;
 
   const dateStr = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });

@@ -3,7 +3,7 @@ import type { Course } from '../types';
 // Source: Plan de Estudios Sugerido a partir de 2026-20
 // Universidad de los Andes - Ingeniería de Sistemas y Computación
 // Prerequisites use primary option when "A o B" alternatives are listed.
-export const courses: Course[] = [
+export const courses2026: Course[] = [
   // ── SEMESTRE 1 (1-15 créditos) ─────────────────────────────────────
   {
     id: 'ISIS-1001',

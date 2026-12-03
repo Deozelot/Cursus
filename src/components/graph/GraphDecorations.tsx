@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import type { Node, NodeTypes } from '@xyflow/react';
 
-import { courses as allCourses } from '../../data/courses';
+import type { Course } from '../../types';
+import { creditsBySemester, semesterCount } from '../../utils/curriculumUtils';
 import { COL_WIDTH, HEADER_Y, NODE_HEIGHT, NODE_WIDTH, ROW_HEIGHT } from '../../utils/graphLayout';
 import type { ScheduledSemester } from '../../utils/scheduler';
 
-const ORIG_SEMESTER_CREDITS = [15, 18, 18, 18, 17, 18, 16, 14];
 const HEADER_WIDTH = NODE_WIDTH;
 const HEADER_X_OFFSET = Math.floor((COL_WIDTH - 4 - HEADER_WIDTH) / 2) + 2;
 export const LANE_BOTTOM_PAD = 40;
@@ -90,6 +90,12 @@ function makeHeaderNode(
   };
 }
 
+function coursesPerSemester(courses: Course[]): Map<number, number> {
+  const map = new Map<number, number>();
+  for (const course of courses) map.set(course.semester, (map.get(course.semester) ?? 0) + 1);
+  return map;
+}
+
 function laneHeight(courseCount: number) {
   if (courseCount === 0) return HEADER_Y + LANE_BOTTOM_PAD;
   return HEADER_Y + (courseCount - 1) * ROW_HEIGHT + NODE_HEIGHT + LANE_BOTTOM_PAD;
@@ -121,6 +127,7 @@ export function buildHeaderNodes(
   takenCount: number,
   currentCount: number,
   markMode: boolean,
+  courses: Course[],
 ): Node[] {
   if (plan) {
     const headers: Node[] = [];
@@ -152,12 +159,14 @@ export function buildHeaderNodes(
     return headers;
   }
 
-  return Array.from({ length: 8 }, (_, index) =>
+  // Official per-semester credits, derived from the catalogue (choice groups counted once)
+  const credits = creditsBySemester(courses);
+  return Array.from({ length: semesterCount(courses) }, (_, index) =>
     makeHeaderNode(
       `header-orig-${index + 1}`,
       index * COL_WIDTH,
       `Semestre ${index + 1}`,
-      `${ORIG_SEMESTER_CREDITS[index]} cr`,
+      `${credits.get(index + 1) ?? 0} cr`,
       markMode,
     ),
   );
@@ -168,6 +177,7 @@ export function buildLaneNodes(
   takenCount: number,
   currentCount: number,
   hideTaken: boolean,
+  courses: Course[],
 ): Node[] {
   if (plan) {
     const lanes: Node[] = [];
@@ -190,12 +200,9 @@ export function buildLaneNodes(
     return lanes;
   }
 
-  const countBySem = allCourses.reduce((map, course) => {
-    map.set(course.semester, (map.get(course.semester) ?? 0) + 1);
-    return map;
-  }, new Map<number, number>());
+  const countBySem = coursesPerSemester(courses);
 
-  return Array.from({ length: 8 }, (_, index) => {
+  return Array.from({ length: semesterCount(courses) }, (_, index) => {
     const semester = index + 1;
     return makeLaneNode(`lane-orig-${semester}`, index * COL_WIDTH, index, laneHeight(countBySem.get(semester) ?? 0));
   });
@@ -206,25 +213,18 @@ export function buildTranslateExtent(
   takenCount: number,
   currentCount: number,
   hideTaken: boolean,
+  courses: Course[],
 ): [[number, number], [number, number]] {
   const pad = 80;
   const hasTomadas = plan !== null && takenCount > 0 && !hideTaken;
   const hasCurrent = plan !== null && currentCount > 0;
   const xMin = (hasTomadas ? -2 * COL_WIDTH : hasCurrent ? -COL_WIDTH : 0) - pad;
-  const numSemCols = plan ? plan.length : 8;
+  const numSemCols = plan ? plan.length : semesterCount(courses);
   const xMax = (numSemCols - 1) * COL_WIDTH + NODE_WIDTH + pad;
 
   const maxPerCol = plan
     ? Math.max(0, ...plan.map((semester) => semester.courses.length), hasTomadas ? takenCount : 0)
-    : Math.max(
-        0,
-        ...Array.from(
-          allCourses.reduce((map, course) => {
-            map.set(course.semester, (map.get(course.semester) ?? 0) + 1);
-            return map;
-          }, new Map<number, number>()).values(),
-        ),
-      );
+    : Math.max(0, ...coursesPerSemester(courses).values());
 
   const yMax = HEADER_Y + maxPerCol * ROW_HEIGHT + NODE_HEIGHT + pad;
   return [[xMin, -pad], [xMax, yMax]];

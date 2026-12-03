@@ -1,5 +1,6 @@
 import type { Course } from '../types';
-import { getDescendants } from './graphTraversal';
+import { getAncestors, getDescendants } from './graphTraversal';
+import { skippedAlternatives } from './curriculumUtils';
 
 export interface ScheduledSemester {
   semester: number;   // 1-indexed within the generated plan
@@ -10,6 +11,8 @@ export interface ScheduledSemester {
 export interface PlanResult {
   semesters: ScheduledSemester[];
   unscheduled: Course[]; // non-empty only when a dependency cycle was detected
+  /** Choice-group alternatives left out of the plan (the student takes another member). */
+  skipped: Course[];
 }
 
 /**
@@ -20,6 +23,12 @@ export interface PlanResult {
  * appear earlier on the longest prerequisite chains (highest transitive-dependent
  * count).  This is equivalent to list-scheduling on a DAG and is optimal in the
  * vast majority of real curricula.
+ *
+ * Corequisites: a course may be placed in the same semester as its
+ * corequisite, or later.
+ *
+ * Choice groups: only one member of each group is scheduled (see
+ * `skippedAlternatives`); the others are reported in `skipped`.
  *
  * @param allCourses   Full course catalogue (used to resolve prereqs)
  * @param takenIds     Courses the student has already completed
@@ -37,13 +46,19 @@ export function generatePlan(
   // Both taken and current-semester courses are excluded from scheduling
   const allExcluded = new Set([...takenIds, ...currentIds]);
 
-  // Courses still left to schedule
-  const remaining = new Set(
-    allCourses.filter((c) => !allExcluded.has(c.id)).map((c) => c.id),
+  const skippedIds = skippedAlternatives(allCourses, takenIds, currentIds, (id) =>
+    [...getAncestors(id, allCourses)].filter((a) => !allExcluded.has(a)).length,
   );
 
-  // "Completed" grows as we schedule semesters; starts with all excluded courses
-  const completed = new Set(allExcluded);
+  // Courses still left to schedule
+  const remaining = new Set(
+    allCourses.filter((c) => !allExcluded.has(c.id) && !skippedIds.has(c.id)).map((c) => c.id),
+  );
+
+  // "Completed" grows as we schedule semesters; starts with all excluded courses.
+  // Skipped alternatives are treated as satisfied so nothing blocks on them.
+  const completed = new Set([...allExcluded, ...skippedIds]);
+  const satisfied = (id: string) => completed.has(id) || !courseMap.has(id);
 
   // Precompute criticality = number of transitive descendants.
   // Courses on the critical path score highest and are taken ASAP.
@@ -60,11 +75,7 @@ export function generatePlan(
     //   • not present in our course list (treated as an external satisfied req)
     const available = [...remaining]
       .map((id) => courseMap.get(id)!)
-      .filter((c) =>
-        c.prerequisites.every(
-          (pid) => completed.has(pid) || !courseMap.has(pid),
-        ),
-      );
+      .filter((c) => c.prerequisites.every(satisfied));
 
     if (available.length === 0) break; // circular / unresolvable — stop gracefully
 
@@ -74,19 +85,32 @@ export function generatePlan(
       return critDiff !== 0 ? critDiff : b.credits - a.credits;
     });
 
-    // Greedy knapsack: iterate sorted list and add every course that still fits
+    // Greedy knapsack: iterate the sorted list and add every course that still
+    // fits. A course with corequisites also needs each of them to be completed
+    // or picked this semester, so repeat passes until nothing else can be added.
     const picked: Course[] = [];
+    const pickedIds = new Set<string>();
     let used = 0;
-    for (const c of available) {
-      if (used + c.credits <= maxCredits) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const c of available) {
+        if (pickedIds.has(c.id) || used + c.credits > maxCredits) continue;
+        const coreqsOk = (c.corequisites ?? []).every((id) => satisfied(id) || pickedIds.has(id));
+        if (!coreqsOk) continue;
         picked.push(c);
+        pickedIds.add(c.id);
         used += c.credits;
+        changed = true;
       }
     }
 
-    // Edge case: every available course exceeds the cap individually — force the smallest
+    // Edge case: nothing fits under the cap — force the smallest course whose
+    // corequisites are already satisfied
     if (picked.length === 0) {
-      const smallest = [...available].sort((a, b) => a.credits - b.credits)[0];
+      const candidates = available.filter((c) => (c.corequisites ?? []).every(satisfied));
+      const pool = candidates.length > 0 ? candidates : available;
+      const smallest = [...pool].sort((a, b) => a.credits - b.credits)[0];
       picked.push(smallest);
       used = smallest.credits;
     }
@@ -106,6 +130,7 @@ export function generatePlan(
   return {
     semesters: plan,
     unscheduled: [...remaining].map((id) => courseMap.get(id)!).filter(Boolean),
+    skipped: [...skippedIds].map((id) => courseMap.get(id)!).filter(Boolean),
   };
 }
 

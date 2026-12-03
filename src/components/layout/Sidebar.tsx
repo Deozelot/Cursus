@@ -1,7 +1,8 @@
 import { CalendarDays, Copy, Download, Check, X, AlertTriangle } from 'lucide-react';
 import Icon from '../ui/Icon';
-import { courses as allCourses } from '../../data/courses';
-import { AREA_META, AREA_ORDER } from '../../types';
+import { useCurriculum } from '../../context/CurriculumContext';
+import { AREA_META } from '../../types';
+import { areasInUse, countedCourses, countedCredits, pendingCount } from '../../utils/curriculumUtils';
 import type { AreaType, Course } from '../../types';
 import type { PlanResult } from '../../utils/scheduler';
 import SectionTitle from '../ui/SectionTitle';
@@ -35,6 +36,8 @@ interface SidebarProps {
   onExportPdf: () => void;
   courseMap: Map<string, Course>;
   violatingIds: Set<string>;
+  takenIds: Set<string>;
+  currentIds: Set<string>;
 }
 
 export default function Sidebar({
@@ -64,7 +67,12 @@ export default function Sidebar({
   onExportPdf,
   courseMap,
   violatingIds,
+  takenIds,
+  currentIds,
 }: SidebarProps) {
+  const { courses: allCourses } = useCurriculum();
+  const areas = areasInUse(allCourses);
+  const allAreasHidden = areas.every((a) => hiddenAreas.has(a));
   const hasProgress = currentCount > 0 || takenCount > 0;
 
   return (
@@ -151,6 +159,11 @@ export default function Sidebar({
                   >
                     <Icon icon={AlertTriangle} size={13} style={{ marginRight: 4 }} /> {violatingIds.size} materia{violatingIds.size > 1 ? 's' : ''} con prereq inválido
                   </div>
+                )}
+                {displayPlan.skipped.length > 0 && (
+                  <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--text-soft)', lineHeight: 1.4 }}>
+                    Alternativa no planeada: {displayPlan.skipped.map((c) => c.code).join(', ')} (se toma solo una del grupo)
+                  </p>
                 )}
                 {scheduleWarning && (
                   <div
@@ -241,7 +254,7 @@ export default function Sidebar({
             </SectionTitle>
             {!collapsedSections.has('areas') && (
             <>
-              {hiddenAreas.size === AREA_ORDER.length && (
+              {allAreasHidden && (
                 <div style={{ margin: '6px 0', padding: '7px 9px', background: 'rgba(248,191,88,0.08)', border: '1px solid rgba(248,191,88,0.3)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <span style={{ fontSize: 12, color: '#f8bf58' }}>Todas las áreas están ocultas</span>
                   <button
@@ -252,7 +265,7 @@ export default function Sidebar({
                   </button>
                 </div>
               )}
-              {AREA_ORDER.map((area) => {
+              {areas.map((area) => {
                 const meta = AREA_META[area];
                 const hidden = hiddenAreas.has(area);
                 return (
@@ -309,7 +322,7 @@ export default function Sidebar({
                   <InfoRow label="Créditos" value={`${takenStats.credits}`} />
                   <InfoRow
                     label="Por tomar"
-                    value={`${allCourses.length - takenStats.count - currentStats.count} materias`}
+                    value={`${pendingCount(allCourses, new Set([...takenIds, ...currentIds]))} materias`}
                   />
                   <button
                     onClick={onGeneratePlan}
@@ -341,7 +354,7 @@ export default function Sidebar({
           </SectionTitle>
           {!collapsedSections.has('areas') && (
             <>
-              {hiddenAreas.size === AREA_ORDER.length && (
+              {allAreasHidden && (
                 <div style={{ margin: '6px 0', padding: '7px 9px', background: 'rgba(248,191,88,0.08)', border: '1px solid rgba(248,191,88,0.3)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <span style={{ fontSize: 12, color: '#f8bf58' }}>Todas las áreas están ocultas</span>
                   <button
@@ -352,7 +365,7 @@ export default function Sidebar({
                   </button>
                 </div>
               )}
-              {AREA_ORDER.map((area) => {
+              {areas.map((area) => {
                 const meta = AREA_META[area];
                 const hidden = hiddenAreas.has(area);
                 return (
@@ -402,6 +415,12 @@ export default function Sidebar({
               <span style={{ width: 12, height: 12, border: '1.5px dashed #ffffffaa', borderRadius: 3, flexShrink: 0 }} />
               <span style={{ fontSize: 14, color: 'var(--text-soft)' }}>Electiva</span>
             </div>
+            {allCourses.some((c) => c.corequisites?.length) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
+                <span style={{ width: 12, borderTop: '2px dashed #9ca3af', flexShrink: 0 }} />
+                <span style={{ fontSize: 14, color: 'var(--text-soft)' }}>Correquisito</span>
+              </div>
+            )}
             {dragDropMode && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 3, background: '#ef4444', border: '1px solid #dc2626', flexShrink: 0 }} />
@@ -422,9 +441,9 @@ export default function Sidebar({
         </SectionTitle>
         {!collapsedSections.has('stats') && (
           <>
-            <InfoRow label="Total materias" value={`${allCourses.length}`} />
-            <InfoRow label="Obligatorias" value={`${allCourses.filter((c) => !c.isElective).length}`} />
-            <InfoRow label="Total créditos" value={`${allCourses.reduce((s, c) => s + c.credits, 0)}`} />
+            <InfoRow label="Total materias" value={`${countedCourses(allCourses)}`} />
+            <InfoRow label="Obligatorias" value={`${countedCourses(allCourses.filter((c) => !c.isElective))}`} />
+            <InfoRow label="Total créditos" value={`${countedCredits(allCourses)}`} />
           </>
         )}
       </div>

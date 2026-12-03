@@ -20,7 +20,30 @@ export interface Course {
   area: AreaType;
   semester: number;
   prerequisites: string[];
+  /** Courses that must be taken before OR in the same semester (dashed arrow in the official chart). */
+  corequisites?: string[];
   isElective?: boolean;
+  /**
+   * Courses sharing a choiceGroup are mutually exclusive alternatives: the
+   * student takes only one of them (e.g. ISIS-3425 / ISIS-3710 in plan 2024).
+   * Credits are counted once per group and the scheduler plans a single member.
+   */
+  choiceGroup?: string;
+  /** Free-text clarification shown in the detail panel (transcription decisions, rules). */
+  notes?: string;
+}
+
+/** A study plan (pensum) the app can display. */
+export interface Curriculum {
+  /** Stable id — also used to namespace persisted progress in localStorage. */
+  id: string;
+  /** Short label shown in the selector, e.g. "Plan 2026-20". */
+  label: string;
+  /** One-line description shown as the selector's tooltip. */
+  description: string;
+  /** Where the data was transcribed from. */
+  source: string;
+  courses: Course[];
 }
 
 export type HighlightState = 'prereq' | 'dependent' | 'selected' | null;
