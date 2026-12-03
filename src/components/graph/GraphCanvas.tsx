@@ -14,7 +14,7 @@ import type { Edge, Node, NodeTypes } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import CourseNode from './CourseNode';
-import { courses as allCourses } from '../../data/courses';
+import { useCurriculum } from '../../context/CurriculumContext';
 import type { AreaType, CourseNodeData } from '../../types';
 import type { PlanResult } from '../../utils/scheduler';
 import { buildPlannedSemesterMap } from '../../utils/scheduler';
@@ -76,6 +76,7 @@ export default function StudyPlanGraphCanvas({
   onCourseDrop,
   showMiniMap = true,
 }: GraphProps) {
+  const { courses: allCourses } = useCurriculum();
   const { fitView, zoomIn, zoomOut, setViewport } = useReactFlow();
   const nodesInitialized = useNodesInitialized();
   const initialFitDone = useRef(false);
@@ -116,17 +117,17 @@ export default function StudyPlanGraphCanvas({
         dragDropMode,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedId, ancestors, descendants, hiddenAreas, takenIds, currentIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect, violatingIds, dragDropMode],
+    [allCourses, selectedId, ancestors, descendants, hiddenAreas, takenIds, currentIds, markMode, plannedSemesterMap, showPlan, hideTaken, searchMatchIds, handleSelect, violatingIds, dragDropMode],
   );
 
   const headerNodes = useMemo(
-    () => buildHeaderNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, markMode),
-    [plan, takenIds.size, currentIds.size, markMode],
+    () => buildHeaderNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, markMode, allCourses),
+    [plan, takenIds.size, currentIds.size, markMode, allCourses],
   );
 
   const laneNodes = useMemo(
-    () => buildLaneNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken),
-    [plan, takenIds.size, currentIds.size, hideTaken],
+    () => buildLaneNodes(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken, allCourses),
+    [plan, takenIds.size, currentIds.size, hideTaken, allCourses],
   );
 
   const allNodes = useMemo(
@@ -135,8 +136,8 @@ export default function StudyPlanGraphCanvas({
   );
 
   const translateExtent = useMemo(
-    () => buildTranslateExtent(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken),
-    [plan, takenIds.size, currentIds.size, hideTaken],
+    () => buildTranslateExtent(plan?.semesters ?? null, takenIds.size, currentIds.size, hideTaken, allCourses),
+    [plan, takenIds.size, currentIds.size, hideTaken, allCourses],
   );
 
   const [nodes, setNodes, onNodesChange] = useNodesState(allNodes);

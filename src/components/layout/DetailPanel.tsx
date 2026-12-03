@@ -1,6 +1,6 @@
 import { X, Check } from 'lucide-react';
 import Icon from '../ui/Icon';
-import { courses as allCourses } from '../../data/courses';
+import { useCurriculum } from '../../context/CurriculumContext';
 import { AREA_META } from '../../types';
 import type { Course } from '../../types';
 
@@ -25,13 +25,20 @@ export default function DetailPanel({
   onNavigate,
   isMobile = false,
 }: DetailPanelProps) {
+  const { courses: allCourses } = useCurriculum();
   const meta = AREA_META[course.area];
   const taken = takenIds.has(course.id);
 
-  const directPrereqs = new Set(course.prerequisites);
+  const coreqs = new Set(course.corequisites ?? []);
+  const directPrereqs = new Set([...course.prerequisites, ...coreqs]);
   const directDependents = new Set(
-    allCourses.filter((c) => c.prerequisites.includes(course.id)).map((c) => c.id),
+    allCourses
+      .filter((c) => c.prerequisites.includes(course.id) || (c.corequisites ?? []).includes(course.id))
+      .map((c) => c.id),
   );
+  const alternatives = course.choiceGroup
+    ? allCourses.filter((c) => c.choiceGroup === course.choiceGroup && c.id !== course.id)
+    : [];
 
   const prereqCourses = [...ancestors]
     .map((id) => courseMap.get(id))
@@ -111,11 +118,34 @@ export default function DetailPanel({
           <Badge>{course.credits} créditos</Badge>
           <Badge>Semestre {course.semester}</Badge>
           {course.isElective && <Badge>Electiva</Badge>}
+          {course.choiceGroup && <Badge>Elegir una</Badge>}
         </div>
         <p style={{ margin: '6px 0 0', fontSize: 11, color: meta.border, letterSpacing: '0.06em', textTransform: 'uppercase', opacity: 0.85 }}>{meta.label}</p>
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px' }}>
+        {course.notes && (
+          <p style={{ margin: '0 0 12px', padding: '7px 9px', fontSize: 13, lineHeight: 1.45, color: 'var(--text-soft)', background: 'rgba(146,188,255,0.08)', border: '1px solid var(--border-main)', borderRadius: 8 }}>
+            {course.notes}
+          </p>
+        )}
+
+        {/* ── Alternativas (choice group) ── */}
+        {alternatives.length > 0 && (
+          <DetailSection title="Alternativa" count={alternatives.length} accentColor="#fbbf24">
+            {alternatives.map((c) => (
+              <CourseChip
+                key={c.id}
+                course={c}
+                accentColor="#fbbf24"
+                taken={takenIds.has(c.id)}
+                tag="o bien"
+                onClick={onNavigate}
+              />
+            ))}
+          </DetailSection>
+        )}
+
         {/* ── Prerrequisitos (all ancestors, direct ones flagged) ── */}
         <DetailSection title="Prerrequisitos" count={prereqCourses.length} accentColor="#60a5fa">
           {prereqCourses.length === 0
@@ -126,7 +156,7 @@ export default function DetailPanel({
                   course={c}
                   accentColor="#60a5fa"
                   taken={takenIds.has(c.id)}
-                  isDirect={directPrereqs.has(c.id)}
+                  tag={coreqs.has(c.id) ? 'correquisito' : directPrereqs.has(c.id) ? 'directo' : undefined}
                   onClick={onNavigate}
                 />
               ))}
@@ -142,7 +172,7 @@ export default function DetailPanel({
                   course={c}
                   accentColor="#f87171"
                   taken={takenIds.has(c.id)}
-                  isDirect={directDependents.has(c.id)}
+                  tag={directDependents.has(c.id) ? 'directo' : undefined}
                   onClick={onNavigate}
                 />
               ))}
@@ -172,7 +202,7 @@ function DetailSection({ title, count, accentColor, children }: { title: string;
   );
 }
 
-function CourseChip({ course, accentColor, taken, isDirect, onClick }: { course: Course; accentColor: string; taken: boolean; isDirect: boolean; onClick: (id: string) => void }) {
+function CourseChip({ course, accentColor, taken, tag, onClick }: { course: Course; accentColor: string; taken: boolean; tag?: string; onClick: (id: string) => void }) {
   const meta = AREA_META[course.area];
   return (
     <button
@@ -191,9 +221,9 @@ function CourseChip({ course, accentColor, taken, isDirect, onClick }: { course:
           <span style={{ fontSize: 12, fontFamily: 'monospace', fontWeight: 700, color: taken ? '#86efac' : '#cbd5e1' }}>
             {course.code}
           </span>
-          {isDirect && (
+          {tag && (
             <span style={{ fontSize: 10, fontWeight: 700, background: `${accentColor}1a`, border: `1px solid ${accentColor}44`, borderRadius: 4, padding: '0 4px', color: accentColor, letterSpacing: '0.04em', lineHeight: 1.5 }}>
-              directo
+              {tag}
             </span>
           )}
           {taken && <Icon icon={Check} size={11} style={{ color: '#86efac', flexShrink: 0 }} />}

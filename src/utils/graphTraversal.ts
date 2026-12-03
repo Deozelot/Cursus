@@ -1,7 +1,9 @@
 import type { Course } from '../types';
+import { requirementsOf } from './curriculumUtils';
 
 /**
- * Returns all transitive prerequisite IDs (ancestors) for a given course.
+ * Returns all transitive requirement IDs (ancestors) for a given course.
+ * Corequisites count as requirements.
  */
 export function getAncestors(courseId: string, allCourses: Course[]): Set<string> {
   const courseMap = new Map(allCourses.map((c) => [c.id, c]));
@@ -10,10 +12,10 @@ export function getAncestors(courseId: string, allCourses: Course[]): Set<string
   function dfs(id: string) {
     const course = courseMap.get(id);
     if (!course) return;
-    for (const prereq of course.prerequisites) {
-      if (!visited.has(prereq)) {
-        visited.add(prereq);
-        dfs(prereq);
+    for (const req of requirementsOf(course)) {
+      if (!visited.has(req)) {
+        visited.add(req);
+        dfs(req);
       }
     }
   }
@@ -24,14 +26,15 @@ export function getAncestors(courseId: string, allCourses: Course[]): Set<string
 
 /**
  * Returns all transitive dependent IDs (descendants) for a given course.
+ * Corequisites count as requirements.
  */
 export function getDescendants(courseId: string, allCourses: Course[]): Set<string> {
-  // Build reverse adjacency: prereq → courses that require it
+  // Build reverse adjacency: requirement → courses that require it
   const dependents = new Map<string, string[]>();
   for (const course of allCourses) {
-    for (const prereq of course.prerequisites) {
-      if (!dependents.has(prereq)) dependents.set(prereq, []);
-      dependents.get(prereq)!.push(course.id);
+    for (const req of requirementsOf(course)) {
+      if (!dependents.has(req)) dependents.set(req, []);
+      dependents.get(req)!.push(course.id);
     }
   }
 
